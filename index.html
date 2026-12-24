@@ -177,8 +177,21 @@
             display: block;
         }
 
-        .mini-status-icon:hover {
+        .mini-status-icon:hover,
+        .mini-status-icon.tv-focus {
             color: #ffffff;
+        }
+
+        .mini-status-icon.tv-focus,
+        .top-glyph-btn.tv-focus,
+        .profile-chip.tv-focus {
+            outline: 1.5px solid #ffffff;
+            outline-offset: 5px;
+            border-radius: 3px;
+        }
+
+        .profile-chip.tv-focus {
+            outline-offset: 6px;
         }
 
         /* Oben rechts: Kompakte Icons + gelbes „+" + runder Mini-Avatar */
@@ -293,8 +306,8 @@
             display: flex;
             flex-direction: column;
             align-items: flex-start;
-            /* Exakte Grundlinie mit dem Outline-Startbutton (Legende hängt darunter) */
-            padding-bottom: 37px;
+            /* Exakte Grundlinie mit dem Outline-Startbutton (2-zeilige Legende hängt darunter) */
+            padding-bottom: 58px;
         }
 
         .app-tab-bar {
@@ -548,6 +561,48 @@
             border-radius: 3px;
             padding: 0 6px;
         }
+
+        .legend-badge.hollow {
+            min-width: 15px;
+            height: 15px;
+            padding: 0 4px;
+            background: transparent;
+            border: 1px solid rgba(255, 255, 255, 0.45);
+            color: rgba(255, 255, 255, 0.72);
+            font-size: 8.5px;
+        }
+
+        .key-legend-colors {
+            margin-top: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 12px;
+        }
+
+        .key-legend-colors .legend-item {
+            gap: 5px;
+            font-size: 9.5px;
+            letter-spacing: 0.7px;
+            color: rgba(255, 255, 255, 0.48);
+        }
+
+        .key-legend-colors .legend-item:hover {
+            color: rgba(255, 255, 255, 0.85);
+        }
+
+        .color-dot {
+            display: inline-block;
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .dot-red { background: #ef4444; }
+        .dot-green { background: #22c55e; }
+        .dot-yellow { background: #f5c518; }
+        .dot-blue { background: #3b82f6; }
 
         /* =====================================================================
            6. OVERLAYS (Tools-Overlay & HDMI-Schnellauswahl – GPU translate3d)
@@ -819,8 +874,13 @@
             color: #ffffff;
         }
 
-        .modal-input:focus {
+        .modal-input:focus,
+        .modal-input.tv-focus {
             border-color: var(--accent);
+        }
+
+        .modal-input.tv-focus {
+            background: rgba(29, 111, 242, 0.12);
         }
 
         .preset-row {
@@ -842,16 +902,37 @@
             cursor: pointer;
         }
 
-        .preset-pill:hover {
+        .preset-pill:hover,
+        .preset-pill.tv-focus {
             border-color: #ffffff;
-            background: rgba(255, 255, 255, 0.14);
+            background: rgba(255, 255, 255, 0.18);
+            color: #ffffff;
         }
 
         .modal-actions {
             display: flex;
-            justify-content: flex-end;
+            align-items: center;
+            justify-content: space-between;
             gap: 12px;
             margin-top: 6px;
+        }
+
+        .modal-actions.end {
+            justify-content: flex-end;
+        }
+
+        .modal-action-btns {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .modal-hint {
+            font-size: 10.5px;
+            font-weight: 600;
+            letter-spacing: 0.7px;
+            text-transform: uppercase;
+            color: var(--text-dim);
         }
 
         .modal-btn {
@@ -870,6 +951,183 @@
         .modal-btn.primary {
             background: var(--accent);
             border-color: var(--accent);
+        }
+
+        .modal-btn.tv-focus {
+            border-color: #ffffff;
+            background: rgba(255, 255, 255, 0.16);
+        }
+
+        .modal-btn.primary.tv-focus {
+            border-color: #ffffff;
+            background: #2f7df5;
+        }
+
+        /* Fernbedienungs-Hilfe & Live-Tasten-Test */
+        .modal-card.remote-card {
+            width: 860px;
+            max-width: 92vw;
+            padding: 28px 34px;
+            gap: 16px;
+        }
+
+        .remote-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+        }
+
+        .remote-live-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border: 1px solid rgba(34, 197, 94, 0.5);
+            border-radius: 999px;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            color: #4ade80;
+        }
+
+        .remote-live-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--status-ok);
+        }
+
+        .key-tester-box {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-radius: 2px;
+            padding: 14px 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .key-tester-grid {
+            display: flex;
+            gap: 18px;
+            align-items: flex-start;
+        }
+
+        .kt-cell {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            min-width: 0;
+            flex: 1;
+        }
+
+        .kt-cell.kt-action {
+            flex: 1.65;
+        }
+
+        .kt-label {
+            font-size: 9.5px;
+            font-weight: 700;
+            letter-spacing: 0.9px;
+            text-transform: uppercase;
+            color: var(--text-dim);
+        }
+
+        .kt-value {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 17px;
+            font-weight: 600;
+            color: #ffffff;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .kt-value.code {
+            color: #60a5fa;
+        }
+
+        .kt-value.action {
+            font-family: var(--font-ui);
+            font-size: 14px;
+            font-weight: 500;
+            color: rgba(255, 255, 255, 0.92);
+        }
+
+        .kt-history-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding-top: 8px;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            flex-wrap: nowrap;
+            overflow: hidden;
+        }
+
+        .kt-history-label {
+            font-size: 9.5px;
+            font-weight: 700;
+            letter-spacing: 0.8px;
+            text-transform: uppercase;
+            color: var(--text-dim);
+            flex-shrink: 0;
+        }
+
+        .kt-chip {
+            padding: 3px 8px;
+            border-radius: 2px;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            background: rgba(255, 255, 255, 0.04);
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 11px;
+            color: rgba(255, 255, 255, 0.72);
+            white-space: nowrap;
+            display: none;
+        }
+
+        .kt-chip.show {
+            display: inline-block;
+        }
+
+        .kt-chip.mapped {
+            border-color: rgba(29, 111, 242, 0.55);
+            color: #dbeafe;
+        }
+
+        .remote-map-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 7px 26px;
+        }
+
+        .rm-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 12.5px;
+            line-height: 1.3;
+            color: rgba(255, 255, 255, 0.78);
+        }
+
+        .rm-key {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            min-width: 146px;
+            flex-shrink: 0;
+            font-size: 10.5px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            color: #ffffff;
+        }
+
+        .rm-note {
+            font-size: 11.5px;
+            line-height: 1.4;
+            color: var(--text-dim);
         }
 
         #toast-msg {
@@ -900,6 +1158,9 @@
             .info-value { font-size: 22px; }
             .deck-right { width: 320px; }
             .launch-cta { height: 64px; padding: 0 20px; }
+            .key-legend-colors { gap: 9px; }
+            .side-panel { padding: 48px 48px 36px; }
+            .panel-row { height: 64px; }
         }
     </style>
 </head>
@@ -1010,6 +1271,28 @@
                         <span>ZURÜCK</span>
                     </div>
                 </div>
+                <div class="key-legend-colors" aria-label="Farbtasten-Schnellzugriff">
+                    <div class="legend-item" id="legend-red" title="Rote Taste: Netflix (#1)">
+                        <span class="color-dot dot-red"></span>
+                        <span>NETFLIX</span>
+                    </div>
+                    <div class="legend-item" id="legend-green" title="Grüne Taste / Menü: Tools">
+                        <span class="color-dot dot-green"></span>
+                        <span>TOOLS</span>
+                    </div>
+                    <div class="legend-item" id="legend-yellow" title="Gelbe Taste: URL öffnen">
+                        <span class="color-dot dot-yellow"></span>
+                        <span>URL</span>
+                    </div>
+                    <div class="legend-item" id="legend-blue" title="Blaue Taste: HDMI">
+                        <span class="color-dot dot-blue"></span>
+                        <span>HDMI</span>
+                    </div>
+                    <div class="legend-item" id="legend-help" title="INFO / TEXT / 0: Fernbedienung & Tasten-Test">
+                        <span class="legend-badge hollow">0</span>
+                        <span>HILFE</span>
+                    </div>
+                </div>
             </aside>
         </main>
     </div>
@@ -1060,8 +1343,11 @@
             <input type="text" id="url-input" class="modal-input" placeholder="https://" value="https://">
             <div class="preset-row" id="url-presets"></div>
             <div class="modal-actions">
-                <button class="modal-btn" id="modal-cancel">Abbrechen</button>
-                <button class="modal-btn primary" id="modal-submit">Öffnen</button>
+                <span class="modal-hint">▲▼◄► Wählen • OK Eingabe/Öffnen • Zurück Schließen</span>
+                <div class="modal-action-btns">
+                    <button class="modal-btn" id="modal-cancel">Abbrechen</button>
+                    <button class="modal-btn primary" id="modal-submit">Öffnen</button>
+                </div>
             </div>
         </div>
     </div>
@@ -1077,8 +1363,67 @@
                 <p>4. Verschiebe die Kachel mit <b>Links ◀</b> ganz nach vorne (<b>#1</b>) und bestätige mit <b>OK</b>.</p>
                 <p>5. Optional: TV-Einstellungen → System → Erweitert → Einschaltmodus → <b>„Letzte App merken“</b>.</p>
             </div>
-            <div class="modal-actions">
+            <div class="modal-actions end">
                 <button class="modal-btn primary" id="pin-ack">Verstanden</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Fernbedienungs-Hilfe & Live-Tasten-Test -->
+    <div id="modal-remote" class="modal-scrim" aria-hidden="true">
+        <div class="modal-card remote-card">
+            <div class="remote-head">
+                <h3>Fernbedienungs-Hilfe &amp; Tasten-Test</h3>
+                <span class="remote-live-pill"><span class="remote-live-dot"></span>Live</span>
+            </div>
+
+            <div class="key-tester-box">
+                <div class="key-tester-grid">
+                    <div class="kt-cell">
+                        <span class="kt-label">e.key</span>
+                        <span class="kt-value" id="kt-key">—</span>
+                    </div>
+                    <div class="kt-cell">
+                        <span class="kt-label">e.keyCode</span>
+                        <span class="kt-value code" id="kt-code">—</span>
+                    </div>
+                    <div class="kt-cell">
+                        <span class="kt-label">e.code</span>
+                        <span class="kt-value" id="kt-domcode">—</span>
+                    </div>
+                    <div class="kt-cell kt-action">
+                        <span class="kt-label">Erkannte Aktion</span>
+                        <span class="kt-value action" id="kt-action">Taste drücken zum Testen…</span>
+                    </div>
+                </div>
+                <div class="kt-history-row" id="kt-history">
+                    <span class="kt-history-label">Zuletzt:</span>
+                </div>
+            </div>
+
+            <div class="remote-map-grid">
+                <div class="rm-item"><span class="rm-key">◄ ►</span><span>Apps wechseln (Endlos-Schleife)</span></div>
+                <div class="rm-item"><span class="rm-key"><span class="color-dot dot-red"></span>Rot (403)</span><span>Eintrag #1 (Netflix) wählen / starten</span></div>
+                <div class="rm-item"><span class="rm-key">▲ ▼</span><span>Top-Bar / Tools-Overlay / Auswahl</span></div>
+                <div class="rm-item"><span class="rm-key"><span class="color-dot dot-green"></span>Grün (404)</span><span>Tools-Overlay öffnen / schließen</span></div>
+                <div class="rm-item"><span class="rm-key">OK / Play / Pause</span><span>Starten / Bestätigen (13, 179, 415, 19)</span></div>
+                <div class="rm-item"><span class="rm-key"><span class="color-dot dot-yellow"></span>Gelb (405)</span><span>„URL öffnen“-Modal öffnen</span></div>
+                <div class="rm-item"><span class="rm-key">Zurück</span><span>Schließen (ESC, 8, 461, 10009)</span></div>
+                <div class="rm-item"><span class="rm-key"><span class="color-dot dot-blue"></span>Blau (406)</span><span>HDMI-Schnellauswahl öffnen</span></div>
+                <div class="rm-item"><span class="rm-key">≡ Menü</span><span>Tools (93, 18, 10133)</span></div>
+                <div class="rm-item"><span class="rm-key">CH ▲ / ▼</span><span>Nächster / vorheriger Eintrag (33/427, 34/428)</span></div>
+                <div class="rm-item"><span class="rm-key">1 – 8</span><span>Eintrag direkt starten (49–56)</span></div>
+                <div class="rm-item"><span class="rm-key">INFO / TEXT / 0</span><span>Diese Hilfe &amp; Test (457, 459, 48)</span></div>
+            </div>
+
+            <div class="rm-note">Test-Modus aktiv: Alle Tasten (inkl. Farbtasten, Menü, CH &amp; 1–8) werden oben live angezeigt, ohne die App zu verlassen. KeyCode 457 wird auf VIDAA teils für INFO und teils für MENÜ gesendet – bei <b>e.key = Menu/ContextMenu</b> öffnen sich die Tools, sonst dieser Tasten-Test.</div>
+
+            <div class="modal-actions">
+                <span class="modal-hint">◄► Wählen • OK Ausführen • Zurück Schließen</span>
+                <div class="modal-action-btns">
+                    <button class="modal-btn" id="remote-clear">Verlauf leeren</button>
+                    <button class="modal-btn primary" id="remote-close">Schließen</button>
+                </div>
             </div>
         </div>
     </div>
@@ -1301,6 +1646,14 @@
                     right: "ANLEITUNG",
                     action: "pin-guide",
                     icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 3v5l2 3v2h-5v7l-1 1-1-1v-7H6v-2l2-3V3z"/></svg>'
+                },
+                {
+                    cat: "FERNBEDIENUNG",
+                    title: "Tasten-Hilfe & Test",
+                    sub: "Belegung anzeigen & e.key / keyCode live prüfen",
+                    right: "TEST",
+                    action: "remote-help",
+                    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="7" y="2" width="10" height="20" rx="2"/><circle cx="12" cy="7" r="1"/><path d="M10 12h4M10 15h4M10 18h2"/></svg>'
                 }
             ],
 
@@ -1345,8 +1698,14 @@
         const ACTIVE_APPS = TV_CONFIG.apps.filter(a => a.enabled !== false);
         const state = {
             appIndex: 0,
+            zone: "deck",        // "deck" | "topbar"
+            topBarIndex: 4,      // Standard: gelbes "+" (URL öffnen)
             activeOverlay: null, // null | "tools" | "hdmi"
             overlayIndex: 0,
+            modalId: null,       // null | "modal-url" | "modal-pin" | "modal-remote"
+            modalRow: 0,
+            modalCol: 0,
+            keyHistory: [],
             bgTimer: null,
             activeBgIndex: -1
         };
@@ -1368,6 +1727,20 @@
             hdmiList: document.getElementById("hdmi-list"),
             launchOverlay: document.getElementById("launch-overlay"),
             launchTitle: document.getElementById("launch-title"),
+            modalUrl: document.getElementById("modal-url"),
+            modalPin: document.getElementById("modal-pin"),
+            modalRemote: document.getElementById("modal-remote"),
+            urlInput: document.getElementById("url-input"),
+            modalCancel: document.getElementById("modal-cancel"),
+            modalSubmit: document.getElementById("modal-submit"),
+            pinAck: document.getElementById("pin-ack"),
+            remoteClear: document.getElementById("remote-clear"),
+            remoteClose: document.getElementById("remote-close"),
+            ktKey: document.getElementById("kt-key"),
+            ktCode: document.getElementById("kt-code"),
+            ktDomCode: document.getElementById("kt-domcode"),
+            ktAction: document.getElementById("kt-action"),
+            ktHistory: document.getElementById("kt-history"),
             toast: document.getElementById("toast-msg")
         };
 
@@ -1376,6 +1749,16 @@
         const statNodes = [];
         const toolRowEls = [];
         const hdmiRowEls = [];
+        const presetPillEls = [];
+        const historyChipEls = [];
+        const topbarEls = [
+            document.getElementById("status-home-icon"),
+            document.getElementById("status-tools-icon"),
+            document.getElementById("btn-bell"),
+            document.getElementById("btn-shield"),
+            document.getElementById("btn-plus"),
+            document.getElementById("profile-chip")
+        ];
 
         // Profilwerte einmalig setzen
         document.getElementById("profile-name").textContent = TV_CONFIG.profileName;
@@ -1467,8 +1850,19 @@
                     launchUrl(p.label, p.url);
                 });
                 presetFrag.appendChild(pill);
+                presetPillEls.push(pill);
             });
             presetRow.appendChild(presetFrag);
+
+            // 7) Tasten-Test Verlauf-Chips einmalig anlegen (0 ms Update!)
+            const histFrag = document.createDocumentFragment();
+            for (let i = 0; i < 5; i++) {
+                const chip = document.createElement("span");
+                chip.className = "kt-chip";
+                histFrag.appendChild(chip);
+                historyChipEls.push(chip);
+            }
+            dom.ktHistory.appendChild(histFrag);
         }
 
         function buildOverlayRows(items, container, cache, type) {
@@ -1556,9 +1950,23 @@
             }
         }
 
+        function setZone(zone) {
+            state.zone = zone;
+            updateTopbarFocus();
+        }
+
+        function updateTopbarFocus() {
+            const active = state.zone === "topbar" && !state.activeOverlay && !state.modalId;
+            for (let i = 0; i < topbarEls.length; i++) {
+                topbarEls[i].classList.toggle("tv-focus", active && i === state.topBarIndex);
+            }
+        }
+
         function openOverlay(type) {
+            state.zone = "deck";
             state.activeOverlay = type;
             state.overlayIndex = 0;
+            updateTopbarFocus();
             document.body.classList.add("overlay-open");
             dom.toolsOverlay.classList.toggle("open", type === "tools");
             dom.hdmiOverlay.classList.toggle("open", type === "hdmi");
@@ -1574,6 +1982,12 @@
             dom.hdmiOverlay.classList.remove("open");
             dom.toolsOverlay.setAttribute("aria-hidden", "true");
             dom.hdmiOverlay.setAttribute("aria-hidden", "true");
+            updateTopbarFocus();
+        }
+
+        function toggleOverlay(type) {
+            if (state.activeOverlay === type) closeOverlay();
+            else openOverlay(type);
         }
 
         function updateOverlayFocus() {
@@ -1619,6 +2033,10 @@
                 openModal("modal-pin");
                 return;
             }
+            if (item.action === "remote-help") {
+                openModal("modal-remote");
+                return;
+            }
             if (item.action === "hdmi-prompt") {
                 toast("Drücke die INPUT-Taste auf deiner TV-Fernbedienung, um HDMI umzuschalten.");
                 return;
@@ -1633,19 +2051,168 @@
         }
 
         /* =====================================================================
-           7. MODALS & TOAST
+           7. MODALS, FOKUS-NAVIGATION, TASTEN-TEST & TOAST
            ===================================================================== */
+        function getModalRows(id) {
+            if (id === "modal-url") {
+                return [
+                    [dom.urlInput],
+                    presetPillEls,
+                    [dom.modalCancel, dom.modalSubmit]
+                ].filter((row) => row.length > 0);
+            }
+            if (id === "modal-pin") {
+                return [[dom.pinAck]];
+            }
+            if (id === "modal-remote") {
+                return [[dom.remoteClear, dom.remoteClose]];
+            }
+            return [];
+        }
+
+        function clearModalFocusStyles(id) {
+            const rows = getModalRows(id);
+            for (let r = 0; r < rows.length; r++) {
+                for (let c = 0; c < rows[r].length; c++) {
+                    rows[r][c].classList.remove("tv-focus");
+                }
+            }
+        }
+
+        function updateModalFocus() {
+            if (!state.modalId) return;
+            const rows = getModalRows(state.modalId);
+            if (!rows.length) return;
+            state.modalRow = Math.max(0, Math.min(state.modalRow, rows.length - 1));
+            const row = rows[state.modalRow];
+            state.modalCol = Math.max(0, Math.min(state.modalCol, row.length - 1));
+            for (let r = 0; r < rows.length; r++) {
+                for (let c = 0; c < rows[r].length; c++) {
+                    rows[r][c].classList.toggle("tv-focus", r === state.modalRow && c === state.modalCol);
+                }
+            }
+        }
+
+        function moveModalFocus(dr, dc) {
+            if (!state.modalId) return;
+            const rows = getModalRows(state.modalId);
+            if (!rows.length) return;
+            if (dr !== 0) {
+                const nextRow = (state.modalRow + dr + rows.length) % rows.length;
+                state.modalRow = nextRow;
+                state.modalCol = Math.min(state.modalCol, rows[nextRow].length - 1);
+            }
+            if (dc !== 0) {
+                const row = rows[state.modalRow];
+                state.modalCol = (state.modalCol + dc + row.length) % row.length;
+            }
+            updateModalFocus();
+        }
+
+        function getFocusedModalEl() {
+            if (!state.modalId) return null;
+            const rows = getModalRows(state.modalId);
+            return (rows[state.modalRow] && rows[state.modalRow][state.modalCol]) || null;
+        }
+
+        function activateModalFocused() {
+            const el = getFocusedModalEl();
+            if (!el) return;
+            if (el === dom.urlInput) {
+                dom.urlInput.focus();
+                try {
+                    const len = dom.urlInput.value.length;
+                    dom.urlInput.setSelectionRange(len, len);
+                } catch (_) {}
+                return;
+            }
+            el.click();
+        }
+
         function openModal(id) {
             const m = document.getElementById(id);
             if (!m) return;
+            if (state.modalId && state.modalId !== id) {
+                closeModal(state.modalId);
+            }
+            state.modalId = id;
             m.classList.add("open");
-            const inp = m.querySelector("input");
-            if (inp) setTimeout(() => inp.focus(), 40);
+            m.setAttribute("aria-hidden", "false");
+            if (id === "modal-remote") {
+                state.modalRow = 0;
+                state.modalCol = 1; // Standard: "Schließen"
+            } else {
+                state.modalRow = 0;
+                state.modalCol = 0;
+            }
+            // Auf VIDAA OS wird die Bildschirmtastatur erst bei OK auf dem Input geöffnet,
+            // damit Presets & Buttons nicht sofort verdeckt oder blockiert werden.
+            updateTopbarFocus();
+            updateModalFocus();
         }
 
         function closeModal(id) {
             const m = document.getElementById(id);
-            if (m) m.classList.remove("open");
+            if (!m) return;
+            if (document.activeElement && m.contains(document.activeElement) && document.activeElement.blur) {
+                document.activeElement.blur();
+            }
+            clearModalFocusStyles(id);
+            m.classList.remove("open");
+            m.setAttribute("aria-hidden", "true");
+            if (state.modalId === id) {
+                state.modalId = null;
+            }
+            updateTopbarFocus();
+        }
+
+        function closeAllModals() {
+            if (state.modalId) closeModal(state.modalId);
+        }
+
+        function updateRemoteTester(e, info) {
+            const rawKey = e.key;
+            const keyText = rawKey === "" ? "(leer)" : (rawKey === " " ? "(Leertaste)" : (rawKey == null ? "—" : String(rawKey)));
+            const codeNum = e.keyCode || 0;
+            const whichNum = e.which || 0;
+            const codeText = codeNum + (whichNum && whichNum !== codeNum ? " (w:" + whichNum + ")" : "");
+
+            dom.ktKey.textContent = keyText;
+            dom.ktCode.textContent = codeText;
+            dom.ktDomCode.textContent = e.code || "—";
+            dom.ktAction.textContent = info.label;
+
+            const shortKey = rawKey === " " ? "Space" : (rawKey ? rawKey : "key");
+            state.keyHistory.unshift({
+                text: shortKey + " · " + (codeNum || whichNum || 0),
+                mapped: info.kind !== "unknown"
+            });
+            if (state.keyHistory.length > historyChipEls.length) {
+                state.keyHistory.length = historyChipEls.length;
+            }
+            for (let i = 0; i < historyChipEls.length; i++) {
+                const entry = state.keyHistory[i];
+                const chip = historyChipEls[i];
+                if (entry) {
+                    chip.textContent = entry.text;
+                    chip.className = entry.mapped ? "kt-chip show mapped" : "kt-chip show";
+                } else {
+                    chip.textContent = "";
+                    chip.className = "kt-chip";
+                }
+            }
+        }
+
+        function clearRemoteHistory() {
+            state.keyHistory.length = 0;
+            dom.ktKey.textContent = "—";
+            dom.ktCode.textContent = "—";
+            dom.ktDomCode.textContent = "—";
+            dom.ktAction.textContent = "Verlauf geleert – Taste drücken…";
+            for (let i = 0; i < historyChipEls.length; i++) {
+                historyChipEls[i].textContent = "";
+                historyChipEls[i].className = "kt-chip";
+            }
         }
 
         let toastTimer = null;
@@ -1657,33 +2224,147 @@
         }
 
         /* =====================================================================
-           8. KLICK- & FERNBEDIENUNGS-STEUERUNG (VIDAA OS / LG / Tizen)
+           8. KLICK- & HISENSE-VIDAA-FERNBEDIENUNGS-STEUERUNG
            ===================================================================== */
+        function handleRedKey() {
+            closeAllModals();
+            const wasOverlayOpen = Boolean(state.activeOverlay);
+            closeOverlay();
+            const wasTopbar = state.zone === "topbar";
+            setZone("deck");
+            if (!wasOverlayOpen && !wasTopbar && state.appIndex === 0) {
+                activateCurrent();
+            } else {
+                selectApp(0, true);
+                const firstApp = ACTIVE_APPS[0];
+                if (firstApp) {
+                    toast(firstApp.title + " (#1) ausgewählt – nochmal Rot oder OK zum Starten");
+                }
+            }
+        }
+
+        function classifyKey(e) {
+            const key = e.key || "";
+            const code = e.keyCode || e.which || 0;
+            const noAlt = !e.altKey;
+
+            // Zurück (Back) – inkl. VIDAA Back (461) & Tizen/WebOS Back (10009)
+            if (key === "Escape" || key === "Backspace" || key === "GoBack" || key === "Back" || key === "BrowserBack"
+                || code === 27 || code === 8 || code === 461 || code === 10009) {
+                return { kind: "back", label: "Zurück → Schließen / Start" };
+            }
+
+            // Bestätigen (OK / Enter)
+            if (key === "Enter" || key === "Select" || code === 13) {
+                return { kind: "ok", label: "OK / Enter → Starten / Bestätigen" };
+            }
+
+            // Play / Pause als Bestätigen
+            if (key === "MediaPlayPause" || key === "MediaPlay" || key === "MediaPause" || key === "Pause" || key === "Play" || key === "PlayPause"
+                || code === 179 || code === 415 || code === 19) {
+                return { kind: "play", label: "Play/Pause → Starten / Bestätigen" };
+            }
+
+            // Steuerkreuz
+            if (noAlt && (key === "ArrowLeft" || key === "Left" || code === 37)) {
+                return { kind: "left", label: "Links ◄ → Vorheriger Eintrag / Element" };
+            }
+            if (noAlt && (key === "ArrowRight" || key === "Right" || code === 39)) {
+                return { kind: "right", label: "Rechts ► → Nächster Eintrag / Element" };
+            }
+            if (noAlt && (key === "ArrowUp" || key === "Up" || code === 38)) {
+                return { kind: "up", label: "Oben ▲ → Top-Bar / Element hoch" };
+            }
+            if (noAlt && (key === "ArrowDown" || key === "Down" || code === 40)) {
+                return { kind: "down", label: "Unten ▼ → Tools / Element runter" };
+            }
+
+            // Farbtasten (Hisense VIDAA / HbbTV)
+            if (key === "ColorF0Red" || code === 403) {
+                return { kind: "red", label: "Rot → Eintrag #1 (Netflix)" };
+            }
+            if (key === "ColorF1Green" || code === 404) {
+                return { kind: "green", label: "Grün → Tools-Overlay" };
+            }
+            if (key === "ColorF2Yellow" || code === 405) {
+                return { kind: "yellow", label: "Gelb → URL öffnen" };
+            }
+            if (key === "ColorF3Blue" || code === 406) {
+                return { kind: "blue", label: "Blau → HDMI-Schnellauswahl" };
+            }
+
+            // Kanal-Wippe CH ▲ / ▼
+            if (noAlt && (key === "ChannelUp" || key === "PageUp" || key === "TVChannelUp" || code === 33 || code === 427)) {
+                return { kind: "chUp", label: "CH ▲ → Nächster Eintrag" };
+            }
+            if (noAlt && (key === "ChannelDown" || key === "PageDown" || key === "TVChannelDown" || code === 34 || code === 428)) {
+                return { kind: "chDown", label: "CH ▼ → Vorheriger Eintrag" };
+            }
+
+            // Menü-Taste ≡ (explizite Menü-Tasten inkl. Menu/ContextMenu mit KeyCode 457)
+            if (key === "ContextMenu" || key === "Menu" || key === "Apps"
+                || code === 93 || code === 10133 || (code === 18 && !e.shiftKey)) {
+                return { kind: "menu", label: "Menü (≡) → Tools-Overlay" };
+            }
+
+            // INFO / TEXT (KeyCode 457 ohne Menu/ContextMenu, Teletext 459)
+            if (key === "Info" || key === "Teletext" || code === 459 || code === 457) {
+                const suffix = code === 457 && key !== "Info" ? " (457: INFO/MENÜ)" : "";
+                return { kind: "info", label: "INFO / TEXT" + suffix + " → Hilfe & Test" };
+            }
+
+            // Taste 0 → Fernbedienungs-Hilfe & Tasten-Test
+            if (noAlt && ((key === "0" && key.length === 1) || code === 48)) {
+                return { kind: "info", label: "Taste 0 → Hilfe & Tasten-Test" };
+            }
+
+            // Zifferntasten 1–8
+            if (noAlt && ((key >= "1" && key <= "8" && key.length === 1) || (code >= 49 && code <= 56))) {
+                const idx = (key >= "1" && key <= "8" && key.length === 1) ? (key.charCodeAt(0) - 49) : (code - 49);
+                const app = ACTIVE_APPS[idx];
+                return {
+                    kind: "digit",
+                    index: idx,
+                    label: "Taste " + (idx + 1) + " → " + (app ? app.title + " starten" : "Nicht belegt")
+                };
+            }
+
+            return { kind: "unknown", label: "Unbelegt / nicht zugeordnet" };
+        }
+
         document.getElementById("launch-cta").addEventListener("click", activateCurrent);
-        document.getElementById("bumper-left").addEventListener("click", () => selectApp(state.appIndex - 1, true));
-        document.getElementById("bumper-right").addEventListener("click", () => selectApp(state.appIndex + 1, true));
-        document.getElementById("legend-tools").addEventListener("click", () => openOverlay("tools"));
+        document.getElementById("bumper-left").addEventListener("click", () => { setZone("deck"); selectApp(state.appIndex - 1, true); });
+        document.getElementById("bumper-right").addEventListener("click", () => { setZone("deck"); selectApp(state.appIndex + 1, true); });
+        document.getElementById("legend-tools").addEventListener("click", () => toggleOverlay("tools"));
         document.getElementById("legend-ok").addEventListener("click", activateCurrent);
-        document.getElementById("legend-back").addEventListener("click", () => selectApp(0, true));
+        document.getElementById("legend-back").addEventListener("click", () => { setZone("deck"); selectApp(0, true); });
+        document.getElementById("legend-red").addEventListener("click", handleRedKey);
+        document.getElementById("legend-green").addEventListener("click", () => { closeAllModals(); toggleOverlay("tools"); });
+        document.getElementById("legend-yellow").addEventListener("click", () => openModal("modal-url"));
+        document.getElementById("legend-blue").addEventListener("click", () => { closeAllModals(); toggleOverlay("hdmi"); });
+        document.getElementById("legend-help").addEventListener("click", () => openModal("modal-remote"));
         document.getElementById("tools-dismiss").addEventListener("click", closeOverlay);
         document.getElementById("hdmi-dismiss").addEventListener("click", closeOverlay);
-        document.getElementById("status-home-icon").addEventListener("click", () => { closeOverlay(); selectApp(0, true); });
-        document.getElementById("status-tools-icon").addEventListener("click", () => {
-            if (state.activeOverlay === "tools") closeOverlay();
-            else openOverlay("tools");
-        });
-        document.getElementById("profile-chip").addEventListener("click", () => {
-            if (state.activeOverlay === "tools") closeOverlay();
-            else openOverlay("tools");
-        });
+        document.getElementById("status-home-icon").addEventListener("click", () => { closeAllModals(); closeOverlay(); setZone("deck"); selectApp(0, true); });
+        document.getElementById("status-tools-icon").addEventListener("click", () => { closeAllModals(); toggleOverlay("tools"); });
+        document.getElementById("profile-chip").addEventListener("click", () => { closeAllModals(); toggleOverlay("tools"); });
         document.getElementById("btn-bell").addEventListener("click", () => openModal("modal-pin"));
         document.getElementById("btn-shield").addEventListener("click", () => executeItem({ action: "adguard-status" }));
         document.getElementById("btn-plus").addEventListener("click", () => openModal("modal-url"));
 
-        document.getElementById("modal-cancel").addEventListener("click", () => closeModal("modal-url"));
-        document.getElementById("pin-ack").addEventListener("click", () => closeModal("modal-pin"));
-        document.getElementById("modal-submit").addEventListener("click", () => {
-            const url = document.getElementById("url-input").value.trim();
+        dom.urlInput.addEventListener("focus", () => {
+            if (state.modalId === "modal-url") {
+                state.modalRow = 0;
+                state.modalCol = 0;
+                updateModalFocus();
+            }
+        });
+        dom.modalCancel.addEventListener("click", () => closeModal("modal-url"));
+        dom.pinAck.addEventListener("click", () => closeModal("modal-pin"));
+        dom.remoteClear.addEventListener("click", clearRemoteHistory);
+        dom.remoteClose.addEventListener("click", () => closeModal("modal-remote"));
+        dom.modalSubmit.addEventListener("click", () => {
+            const url = dom.urlInput.value.trim();
             if (url && /^https?:\/\//i.test(url)) {
                 closeModal("modal-url");
                 launchUrl("Web-App", url);
@@ -1693,87 +2374,199 @@
         });
 
         document.addEventListener("keydown", (e) => {
-            const key = e.key;
-            const code = e.keyCode || e.which;
+            // Browser-Systemkombinationen (z. B. Strg+R, Strg+Shift+I) nicht blockieren
+            if (e.ctrlKey || e.metaKey) return;
 
-            const isLeft  = key === "ArrowLeft"  || key === "Left"      || code === 37;
-            const isRight = key === "ArrowRight" || key === "Right"     || code === 39;
-            const isUp    = key === "ArrowUp"    || key === "Up"        || code === 38;
-            const isDown  = key === "ArrowDown"  || key === "Down"      || code === 40;
-            const isOk    = key === "Enter"      || key === "Select"    || code === 13;
-            const isBack  = key === "Escape"     || key === "Backspace" || key === "GoBack"
-                         || code === 27 || code === 8 || code === 461 || code === 10009;
+            const info = classifyKey(e);
+            const kind = info.kind;
+            const key = e.key || "";
+            const code = e.keyCode || e.which || 0;
 
-            const openMod = document.querySelector(".modal-scrim.open");
-            if (openMod) {
-                if (isBack) {
-                    e.preventDefault();
-                    closeModal(openMod.id);
-                } else if (isOk) {
-                    e.preventDefault();
-                    if (openMod.id === "modal-pin") closeModal("modal-pin");
-                    else document.getElementById("modal-submit").click();
+            // 1) Sonderfall: Fernbedienungs-Hilfe & Live-Tasten-Test ist offen
+            //    Jede Taste wird live angezeigt; nur Zurück / OK / ◄► navigieren bzw. schließen.
+            if (state.modalId === "modal-remote") {
+                updateRemoteTester(e, info);
+                if (kind !== "unknown") e.preventDefault();
+                if (kind === "back") {
+                    closeModal("modal-remote");
+                } else if (kind === "left") {
+                    moveModalFocus(0, -1);
+                } else if (kind === "right") {
+                    moveModalFocus(0, 1);
+                } else if (kind === "ok" || kind === "play") {
+                    activateModalFocused();
                 }
                 return;
             }
 
-            // Zifferntasten 1–8: Aktive App sofort ansteuern / starten
-            if (key >= "1" && key <= "8") {
-                const idx = parseInt(key, 10) - 1;
-                const app = ACTIVE_APPS[idx];
+            // 2) Texteingabe aktiv im URL-Eingabefeld
+            const isEditingUrl = state.modalId === "modal-url" && document.activeElement === dom.urlInput;
+            if (isEditingUrl) {
+                const isHardBack = key === "Escape" || key === "GoBack" || key === "Back" || key === "BrowserBack"
+                                || code === 27 || code === 461 || code === 10009;
+                if (isHardBack) {
+                    e.preventDefault();
+                    closeModal("modal-url");
+                    return;
+                }
+                if (kind === "down") {
+                    e.preventDefault();
+                    dom.urlInput.blur();
+                    moveModalFocus(1, 0);
+                    return;
+                }
+                if (kind === "up") {
+                    e.preventDefault();
+                    dom.urlInput.blur();
+                    moveModalFocus(-1, 0);
+                    return;
+                }
+                if (kind === "ok" || kind === "play") {
+                    e.preventDefault();
+                    dom.urlInput.blur();
+                    dom.modalSubmit.click();
+                    return;
+                }
+                // Backspace (8), Links/Rechts, Ziffern 0–8 & Texteingabe direkt ans Input durchreichen
+                if (kind === "back" || kind === "left" || kind === "right" || kind === "digit" || kind === "unknown"
+                    || key === "0" || code === 48) {
+                    return;
+                }
+                // Farbtasten, Menü, CH, INFO verlassen die Texteingabe sauber
+                dom.urlInput.blur();
+            }
+
+            // Bei jeder erkannten Taste Standardaktion des TV-Browsers verhindern
+            if (kind !== "unknown") {
+                e.preventDefault();
+            }
+
+            // 3) Globale Hisense-Sondertasten (Farben, Menü, Info/Text/0)
+            if (kind === "info") {
+                if (state.modalId && state.modalId !== "modal-remote") closeAllModals();
+                openModal("modal-remote");
+                updateRemoteTester(e, info);
+                return;
+            }
+            if (kind === "red") {
+                handleRedKey();
+                return;
+            }
+            if (kind === "green" || kind === "menu") {
+                if (state.modalId) {
+                    closeAllModals();
+                    if (state.activeOverlay !== "tools") openOverlay("tools");
+                } else {
+                    toggleOverlay("tools");
+                }
+                return;
+            }
+            if (kind === "blue") {
+                if (state.modalId) {
+                    closeAllModals();
+                    if (state.activeOverlay !== "hdmi") openOverlay("hdmi");
+                } else {
+                    toggleOverlay("hdmi");
+                }
+                return;
+            }
+            if (kind === "yellow") {
+                if (state.modalId === "modal-url") closeModal("modal-url");
+                else openModal("modal-url");
+                return;
+            }
+
+            // 4) Geöffnete Modals (URL öffnen, Anpinnen-Hilfe)
+            if (state.modalId) {
+                if (kind === "back") {
+                    closeModal(state.modalId);
+                } else if (kind === "up") {
+                    moveModalFocus(-1, 0);
+                } else if (kind === "down") {
+                    moveModalFocus(1, 0);
+                } else if (kind === "left") {
+                    moveModalFocus(0, -1);
+                } else if (kind === "right") {
+                    moveModalFocus(0, 1);
+                } else if (kind === "ok" || kind === "play") {
+                    activateModalFocused();
+                }
+                return;
+            }
+
+            // 5) Zifferntasten 1–8: Eintrag direkt auswählen & starten
+            if (kind === "digit") {
+                const app = ACTIVE_APPS[info.index];
                 if (app) {
-                    e.preventDefault();
                     closeOverlay();
-                    selectApp(idx, false);
-                    if (app.isToolsTab) openOverlay("tools");
-                    else if (app.isHdmiTab) openOverlay("hdmi");
-                    else if (app.url) launchUrl(app.title, app.url);
+                    setZone("deck");
+                    selectApp(info.index, false);
+                    activateCurrent();
                 }
                 return;
             }
 
-            // Navigation im geöffneten Overlay (Tools oder HDMI)
+            // 6) Kanal-Wippe CH ▲ / ▼: Direkt zum nächsten / vorherigen Eintrag
+            if (kind === "chUp" || kind === "chDown") {
+                closeOverlay();
+                setZone("deck");
+                selectApp(state.appIndex + (kind === "chUp" ? 1 : -1), true);
+                return;
+            }
+
+            // 7) Navigation im geöffneten Overlay (Tools oder HDMI)
             if (state.activeOverlay) {
                 const items = state.activeOverlay === "hdmi" ? TV_CONFIG.hdmiInputs : TV_CONFIG.tools;
-                if (isDown) {
-                    e.preventDefault();
+                if (kind === "down") {
                     if (state.overlayIndex < items.length - 1) {
                         state.overlayIndex++;
                         updateOverlayFocus();
                     }
-                } else if (isUp) {
-                    e.preventDefault();
+                } else if (kind === "up") {
                     if (state.overlayIndex > 0) {
                         state.overlayIndex--;
                         updateOverlayFocus();
                     } else {
                         closeOverlay();
                     }
-                } else if (isOk) {
-                    e.preventDefault();
+                } else if (kind === "ok" || kind === "play") {
                     executeItem(items[state.overlayIndex]);
-                } else if (isBack || isRight) {
-                    e.preventDefault();
+                } else if (kind === "back" || kind === "right") {
                     closeOverlay();
                 }
                 return;
             }
 
-            // Hauptbildschirm (0 ms Reaktion auf jede Pfeiltaste)
-            if (isRight) {
-                e.preventDefault();
+            // 8) Top-Bar Navigation (über Pfeil ▲ vom Startbildschirm erreichbar)
+            if (state.zone === "topbar") {
+                if (kind === "left") {
+                    state.topBarIndex = (state.topBarIndex - 1 + topbarEls.length) % topbarEls.length;
+                    updateTopbarFocus();
+                } else if (kind === "right") {
+                    state.topBarIndex = (state.topBarIndex + 1) % topbarEls.length;
+                    updateTopbarFocus();
+                } else if (kind === "down" || kind === "back") {
+                    setZone("deck");
+                } else if (kind === "ok" || kind === "play") {
+                    const el = topbarEls[state.topBarIndex];
+                    if (el) el.click();
+                }
+                return;
+            }
+
+            // 9) Hauptbildschirm (0 ms Reaktion auf jede Pfeiltaste)
+            if (kind === "right") {
                 selectApp(state.appIndex + 1, true);
-            } else if (isLeft) {
-                e.preventDefault();
+            } else if (kind === "left") {
                 selectApp(state.appIndex - 1, true);
-            } else if (isDown) {
-                e.preventDefault();
-                openOverlay(ACTIVE_APPS[state.appIndex].isHdmiTab ? "hdmi" : "tools");
-            } else if (isOk) {
-                e.preventDefault();
+            } else if (kind === "up") {
+                setZone("topbar");
+            } else if (kind === "down") {
+                const app = ACTIVE_APPS[state.appIndex];
+                openOverlay(app && app.isHdmiTab ? "hdmi" : "tools");
+            } else if (kind === "ok" || kind === "play") {
                 activateCurrent();
-            } else if (isBack) {
-                e.preventDefault();
+            } else if (kind === "back") {
                 selectApp(0, true);
             }
         });
