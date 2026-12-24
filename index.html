@@ -1,0 +1,2213 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=1920, height=1080, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Aura TV – Home</title>
+    <style>
+        /* =====================================================================
+           1. FARBEN, HINTERGRUND & GRÖSSEN (hier einfach im Editor anpassen!)
+           ===================================================================== */
+        :root {
+            /* Hauptfarben */
+            --bg-base: #121519;               /* Matter Dunkelgrau-/Anthrazit-Hintergrund */
+            --bg-panel: #15181e;              /* Linkes Split-Panel im Detail-Modus */
+            --accent: #1d6ff2;                /* Elektrisches Blau (aktive Kategorie / Badges) */
+            --accent-glow: rgba(29, 111, 242, 0.35);
+            --text-main: #ffffff;             /* Haupttext (Weiß) */
+            --text-muted: #939aa6;            /* Nebentext / Untertitel */
+            --text-dim: #666d78;              /* Sehr dezente Labels */
+            --border-subtle: rgba(255, 255, 255, 0.14);
+            --border-focus: #ffffff;          /* Scharfer weißer Fokus-Rahmen (PS5-Stil) */
+            --surface: rgba(255, 255, 255, 0.06);
+            --surface-hover: rgba(255, 255, 255, 0.12);
+            --status-ok: #10b981;             /* Grüner Status-Punkt (AdGuard aktiv) */
+
+            /* Schriftart (System-Fonts ohne externes Laden = sofort & offline bereit) */
+            --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+            /* Kachel-Größen (Full HD 1920x1080 Referenz) */
+            --tile-size: 168px;               /* Normale Kachel */
+            --tile-focus-size: 238px;         /* Fokussierte Kachel (deutlich hervorgehoben) */
+            --tile-gap: 18px;                 /* Abstand zwischen Kacheln */
+            --tile-radius: 6px;               /* Eckenradius (schlicht & modern) */
+
+            /* Animation (flüssige TV-Kurve, 60 FPS GPU-optimiert) */
+            --ease-ui: cubic-bezier(0.22, 1, 0.36, 1);
+            --ease-fast: cubic-bezier(0.2, 0, 0, 1);
+        }
+
+        /* =====================================================================
+           2. BASIS & PERFORMANCE (kein filter:blur() für ruckelfreies VIDAA OS!)
+           ===================================================================== */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            outline: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            background-color: var(--bg-base);
+            color: var(--text-main);
+            font-family: var(--font-family);
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        /* Skalierende 16:9-Bühne (1920x1080 logische Größe, gestochen scharf auf HD & 4K) */
+        .tv-viewport {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: var(--bg-base);
+        }
+
+        /* =====================================================================
+           3. ATMOSPHÄRISCHER HINTERGRUND (GPU Opacity-Crossfade, 0% CPU-Last)
+           ===================================================================== */
+        .backdrop-stage {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            background: var(--bg-base);
+            transform: translateZ(0);
+        }
+
+        /* Optionales globales Hintergrundbild (wird per JS gesetzt, falls definiert) */
+        .backdrop-global-img {
+            position: absolute;
+            inset: 0;
+            background-size: cover;
+            background-position: center;
+            opacity: 0;
+            transition: opacity 0.45s var(--ease-ui);
+        }
+
+        .backdrop-global-img.has-image {
+            opacity: 0.5;
+        }
+
+        /* Pro-App-Hintergrundebene */
+        .backdrop-layer {
+            position: absolute;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            width: 100%;
+            opacity: 0;
+            background-size: cover;
+            background-position: center right;
+            background-repeat: no-repeat;
+            transition: opacity 0.42s var(--ease-ui), transform 0.55s var(--ease-ui);
+            will-change: opacity, transform;
+            transform: translate3d(0, 0, 0);
+        }
+
+        .backdrop-layer.active {
+            opacity: 1;
+        }
+
+        /* Im Split-Modus rutscht das Artwork dezent nach rechts (wie im PS5-Video) */
+        body.mode-split .backdrop-layer {
+            transform: translate3d(240px, 0, 0) scale(1.03);
+        }
+
+        /* Weiche Abdunkelungs-Masken links und unten für perfekte Lesbarkeit */
+        .backdrop-vignette {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background:
+                linear-gradient(90deg, #121519 0%, rgba(18, 21, 25, 0.94) 18%, rgba(18, 21, 25, 0.55) 44%, rgba(18, 21, 25, 0.10) 76%, rgba(18, 21, 25, 0.25) 100%),
+                linear-gradient(0deg, #121519 0%, rgba(18, 21, 25, 0.96) 15%, rgba(18, 21, 25, 0.48) 38%, rgba(18, 21, 25, 0.0) 68%),
+                linear-gradient(180deg, rgba(18, 21, 25, 0.72) 0%, rgba(18, 21, 25, 0.0) 20%);
+            transform: translateZ(0);
+        }
+
+        /* Dekorative grafische Formen im Hintergrund (reines SVG/CSS, kein Bild nötig) */
+        .backdrop-art-shape {
+            position: absolute;
+            right: -6%;
+            top: -8%;
+            width: 68%;
+            height: 92%;
+            opacity: 0.22;
+            pointer-events: none;
+        }
+
+        /* =====================================================================
+           4. HAUPTLAYOUT & OBERE LEISTE (TOP BAR)
+           ===================================================================== */
+        .stage {
+            position: relative;
+            z-index: 10;
+            width: 100%;
+            height: 100%;
+            padding: 42px 76px 36px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            transform: translateZ(0);
+        }
+
+        .top-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 56px;
+            position: relative;
+            z-index: 30;
+        }
+
+        .top-left {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+        }
+
+        .clock {
+            font-size: 24px;
+            font-weight: 400;
+            letter-spacing: 0.5px;
+            font-variant-numeric: tabular-nums;
+            color: var(--text-main);
+        }
+
+        .wifi-icon {
+            width: 18px;
+            height: 18px;
+            color: var(--text-muted);
+            opacity: 0.9;
+        }
+
+        .date-chip {
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-muted);
+            padding-left: 14px;
+            border-left: 1px solid var(--border-subtle);
+            letter-spacing: 0.2px;
+        }
+
+        /* Mittige Modus-Anzeige (wie im Video die 2 dezenten Symbole) */
+        .top-center {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            align-items: center;
+            gap: 28px;
+        }
+
+        .mode-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            color: var(--text-dim);
+            padding: 8px 14px;
+            border-radius: 6px;
+            border: 2px solid transparent;
+            transition: color 0.18s var(--ease-fast), border-color 0.18s var(--ease-fast), background 0.18s var(--ease-fast);
+            cursor: pointer;
+        }
+
+        .mode-indicator svg {
+            width: 18px;
+            height: 18px;
+            fill: currentColor;
+        }
+
+        .mode-indicator.active-mode {
+            color: var(--text-main);
+        }
+
+        .top-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .top-icon-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            height: 40px;
+            padding: 0 14px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 2px solid transparent;
+            color: #d4dae3;
+            font-size: 13px;
+            font-weight: 600;
+            letter-spacing: 0.3px;
+            cursor: pointer;
+            transition: transform 0.16s var(--ease-fast), background 0.16s var(--ease-fast), border-color 0.16s var(--ease-fast), color 0.16s var(--ease-fast);
+            will-change: transform;
+        }
+
+        .top-icon-btn svg {
+            width: 17px;
+            height: 17px;
+            fill: currentColor;
+            flex-shrink: 0;
+        }
+
+        .top-icon-btn.focused {
+            background: rgba(255, 255, 255, 0.18);
+            border-color: var(--border-focus);
+            color: #ffffff;
+            transform: scale3d(1.06, 1.06, 1) translateZ(0);
+        }
+
+        .profile-badge {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            padding-left: 14px;
+            margin-left: 6px;
+            border-left: 1px solid var(--border-subtle);
+        }
+
+        .profile-avatar {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #1d6ff2 0%, #0ea5e9 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            font-weight: 800;
+            color: #ffffff;
+            border: 2px solid rgba(255, 255, 255, 0.25);
+        }
+
+        .profile-meta {
+            display: flex;
+            flex-direction: column;
+            line-height: 1.18;
+        }
+
+        .profile-name {
+            font-size: 14px;
+            font-weight: 700;
+            color: #f3f6fb;
+        }
+
+        .profile-status {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+
+        .status-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--status-ok);
+            flex-shrink: 0;
+        }
+
+        /* =====================================================================
+           5. HOME-ANSICHT (KATEGORIE-PILLS + HERO + GROSSE KACHELLEISTE)
+           ===================================================================== */
+        .home-view {
+            position: relative;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            padding-bottom: 18px;
+            transition: opacity 0.28s var(--ease-ui), transform 0.34s var(--ease-ui);
+            will-change: opacity, transform;
+        }
+
+        body.mode-split .home-view {
+            opacity: 0;
+            pointer-events: none;
+            transform: translate3d(0, 28px, 0);
+        }
+
+        /* Kategorie-Filterleiste (wie im Video oben links: L1 | ALLE | STREAMING | ...) */
+        .category-bar {
+            position: absolute;
+            top: 34px;
+            left: 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .bumper-hint {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 3px 8px;
+            border-radius: 4px;
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            color: var(--text-muted);
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.6px;
+            margin-right: 4px;
+        }
+
+        .cat-pill {
+            padding: 6px 14px;
+            border-radius: 4px;
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 0.9px;
+            text-transform: uppercase;
+            color: #b7beca;
+            border: 2px solid transparent;
+            cursor: pointer;
+            transition: background 0.16s var(--ease-fast), color 0.16s var(--ease-fast), border-color 0.16s var(--ease-fast);
+        }
+
+        .cat-pill.active {
+            background: var(--accent);
+            color: #ffffff;
+        }
+
+        .cat-pill.focused {
+            border-color: var(--border-focus);
+            color: #ffffff;
+            background: rgba(29, 111, 242, 0.85);
+        }
+
+        /* Dynamisches Spotlight (Titel & Kurzbeschreibung über den Kacheln) */
+        .hero-spotlight {
+            max-width: 760px;
+            margin-bottom: 34px;
+            padding-left: 2px;
+        }
+
+        .hero-eyebrow {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .eyebrow-badge {
+            display: inline-block;
+            padding: 3px 9px;
+            background: rgba(255, 255, 255, 0.12);
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            border-radius: 3px;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            color: #ffffff;
+        }
+
+        .eyebrow-spec {
+            font-size: 13px;
+            font-weight: 600;
+            letter-spacing: 0.6px;
+            text-transform: uppercase;
+            color: var(--text-muted);
+        }
+
+        .hero-title {
+            font-size: 54px;
+            font-weight: 700;
+            letter-spacing: -1px;
+            line-height: 1.06;
+            color: #ffffff;
+            margin-bottom: 10px;
+        }
+
+        .hero-desc {
+            font-size: 18px;
+            font-weight: 400;
+            line-height: 1.45;
+            color: #cfd5df;
+            max-width: 640px;
+        }
+
+        /* Horizontale PS5-Kachelleiste */
+        .carousel-section {
+            position: relative;
+            width: 100%;
+        }
+
+        .carousel-viewport {
+            width: 100%;
+            overflow: visible;
+            padding: 18px 0 10px;
+        }
+
+        .carousel-track {
+            display: flex;
+            align-items: flex-end;
+            gap: var(--tile-gap);
+            transition: transform 0.28s var(--ease-ui);
+            will-change: transform;
+            transform: translate3d(0, 0, 0);
+        }
+
+        /* Einzelne App-Kachel (quadratisch, klarer weißer Fokus-Rahmen) */
+        .app-tile {
+            position: relative;
+            width: var(--tile-size);
+            height: var(--tile-size);
+            flex-shrink: 0;
+            border-radius: var(--tile-radius);
+            overflow: hidden;
+            cursor: pointer;
+            border: 2px solid rgba(255, 255, 255, 0.14);
+            background: #1b2029;
+            opacity: 0.78;
+            transform: translate3d(0, 0, 0);
+            transition:
+                width 0.24s var(--ease-ui),
+                height 0.24s var(--ease-ui),
+                opacity 0.2s var(--ease-fast),
+                border-color 0.18s var(--ease-fast),
+                box-shadow 0.22s var(--ease-fast);
+            will-change: width, height, opacity;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+        }
+
+        /* Hintergrundgrafik / Farbverlauf der Kachel */
+        .tile-bg {
+            position: absolute;
+            inset: 0;
+            background-size: cover;
+            background-position: center;
+            z-index: 0;
+        }
+
+        /* Dezente Abdunklung am unteren Kachelrand für Text */
+        .tile-shade {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(180deg, rgba(0, 0, 0, 0.08) 0%, rgba(0, 0, 0, 0.22) 50%, rgba(0, 0, 0, 0.78) 100%);
+            z-index: 1;
+        }
+
+        /* Logo / Icon mittig in der Kachel */
+        .tile-icon {
+            position: absolute;
+            top: 44%;
+            left: 50%;
+            width: 58px;
+            height: 58px;
+            transform: translate(-50%, -50%);
+            z-index: 2;
+            transition: width 0.24s var(--ease-ui), height 0.24s var(--ease-ui), top 0.24s var(--ease-ui);
+        }
+
+        .tile-icon svg {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .tile-content {
+            position: relative;
+            z-index: 3;
+            padding: 12px 14px;
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .tile-text {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            min-width: 0;
+        }
+
+        .tile-kicker {
+            font-size: 9px;
+            font-weight: 800;
+            letter-spacing: 0.9px;
+            text-transform: uppercase;
+            color: rgba(255, 255, 255, 0.7);
+            opacity: 0;
+            transition: opacity 0.18s var(--ease-fast);
+        }
+
+        .tile-title {
+            font-size: 15px;
+            font-weight: 700;
+            color: #ffffff;
+            letter-spacing: 0.1px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            transition: font-size 0.2s var(--ease-ui);
+        }
+
+        /* Kleiner Schnellstart-Kreis unten rechts in der aktiven Kachel */
+        .tile-badge {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.92);
+            color: #111318;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            font-weight: 800;
+            opacity: 0;
+            flex-shrink: 0;
+            transition: opacity 0.18s var(--ease-fast);
+        }
+
+        /* Fokussierte Kachel – exakt die prominente PS5-Darstellung */
+        .app-tile.focused {
+            width: var(--tile-focus-size);
+            height: var(--tile-focus-size);
+            opacity: 1;
+            border: 3px solid var(--border-focus);
+            box-shadow: 0 18px 42px rgba(0, 0, 0, 0.75);
+            z-index: 20;
+        }
+
+        .app-tile.focused .tile-icon {
+            width: 82px;
+            height: 82px;
+            top: 41%;
+        }
+
+        .app-tile.focused .tile-title {
+            font-size: 20px;
+        }
+
+        .app-tile.focused .tile-kicker,
+        .app-tile.focused .tile-badge {
+            opacity: 1;
+        }
+
+        /* Meta-Zeile direkt unter der Kachelleiste (wie im Video: PS5 / Zähler) */
+        .tile-footer-meta {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 14px;
+            padding: 0 2px;
+            min-height: 22px;
+        }
+
+        .active-app-label {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            color: var(--text-muted);
+        }
+
+        .active-app-label .num-key {
+            padding: 2px 7px;
+            border-radius: 3px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #ffffff;
+            font-size: 11px;
+        }
+
+        .rail-counter {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-dim);
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* =====================================================================
+           6. SPLIT-PANEL DETAIL- & SCHNELLZUGRIFF-ANSICHT (PS5 State 2 & 3!)
+              Erscheint sanft beim Drücken von ▼ (Runter) auf einer App-Kachel
+           ===================================================================== */
+        .split-view {
+            position: fixed;
+            inset: 0;
+            z-index: 20;
+            display: flex;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.26s var(--ease-ui);
+            will-change: opacity;
+        }
+
+        body.mode-split .split-view {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        /* Linkes mattes Anthrazit-Panel (wie im Video ab Sekunde 03.5) */
+        .split-left {
+            width: 60%;
+            height: 100%;
+            background: var(--bg-panel);
+            border-right: 1px solid rgba(255, 255, 255, 0.08);
+            padding: 116px 64px 72px 76px;
+            display: flex;
+            flex-direction: column;
+            transform: translate3d(-44px, 0, 0);
+            transition: transform 0.32s var(--ease-ui);
+            will-change: transform;
+        }
+
+        body.mode-split .split-left {
+            transform: translate3d(0, 0, 0);
+        }
+
+        /* Obere Mini-Tabs im Detail-Panel */
+        .split-tabs {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            margin-bottom: 34px;
+        }
+
+        .split-tab {
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            color: var(--text-dim);
+            padding: 5px 12px;
+            border-radius: 4px;
+        }
+
+        .split-tab.active {
+            background: var(--accent);
+            color: #ffffff;
+        }
+
+        .split-kicker {
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 1.2px;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+        }
+
+        .split-title {
+            font-size: 46px;
+            font-weight: 700;
+            letter-spacing: -0.9px;
+            line-height: 1.08;
+            color: #ffffff;
+            margin-bottom: 24px;
+        }
+
+        /* 4-Spalten-Statistikzeile (wie "PLAYED FOR / STORAGE / ADDONS / FRIENDS") */
+        .split-stats {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 20px;
+            padding-bottom: 24px;
+            margin-bottom: 22px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+        }
+
+        .stat-label {
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.9px;
+            text-transform: uppercase;
+            color: var(--text-dim);
+            margin-bottom: 6px;
+        }
+
+        .stat-value {
+            font-size: 26px;
+            font-weight: 600;
+            color: #f8fafc;
+            font-variant-numeric: tabular-nums;
+            line-height: 1.1;
+        }
+
+        .stat-value span {
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-muted);
+        }
+
+        /* Vertikale Schnellzugriffs-Liste (HDMI, Speed Test, AdGuard, URL, Pin) */
+        .drawer-heading {
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 1.1px;
+            text-transform: uppercase;
+            color: var(--text-dim);
+            margin-bottom: 14px;
+        }
+
+        .action-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            overflow: hidden;
+        }
+
+        .action-row {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            height: 76px;
+            padding: 0 20px 0 12px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 2px solid transparent;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: border-color 0.16s var(--ease-fast), background 0.16s var(--ease-fast), transform 0.16s var(--ease-fast);
+            will-change: transform;
+        }
+
+        .action-row.focused {
+            border-color: var(--border-focus);
+            background: rgba(255, 255, 255, 0.09);
+            transform: translate3d(6px, 0, 0);
+        }
+
+        .action-thumb {
+            width: 84px;
+            height: 52px;
+            border-radius: 3px;
+            background: linear-gradient(135deg, #252c38 0%, #161b24 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #e2e8f0;
+            flex-shrink: 0;
+        }
+
+        .action-thumb svg {
+            width: 24px;
+            height: 24px;
+        }
+
+        .action-info {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .action-cat {
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.9px;
+            text-transform: uppercase;
+            color: var(--text-dim);
+        }
+
+        .action-name {
+            font-size: 18px;
+            font-weight: 600;
+            color: #f8fafc;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .action-sub {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .action-meta-right {
+            text-align: right;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.6px;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            white-space: nowrap;
+        }
+
+        .action-row.focused .action-meta-right {
+            color: #ffffff;
+        }
+
+        /* Rechte Seite im Split-Modus: Freies Artwork + Statusbalken + STARTEN-Button */
+        .split-right {
+            width: 40%;
+            height: 100%;
+            padding: 0 76px 96px 48px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            gap: 26px;
+        }
+
+        .progress-block {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .progress-head {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+        }
+
+        .progress-label {
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            color: #d8dee9;
+        }
+
+        .progress-val {
+            font-size: 20px;
+            font-weight: 600;
+            color: #ffffff;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .progress-track {
+            width: 100%;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.22);
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 100%;
+            background: var(--accent);
+            border-radius: 999px;
+        }
+
+        /* Signature PS5 "STARTEN"-Box mit weißem Rahmen & Play-Kreis */
+        .cta-launch-btn {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            height: 78px;
+            padding: 0 26px;
+            background: rgba(18, 21, 25, 0.52);
+            border: 2px solid rgba(255, 255, 255, 0.65);
+            border-radius: 3px;
+            color: #ffffff;
+            font-size: 15px;
+            font-weight: 700;
+            letter-spacing: 1.4px;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: background 0.16s var(--ease-fast), border-color 0.16s var(--ease-fast), transform 0.16s var(--ease-fast);
+        }
+
+        .cta-launch-btn.focused {
+            background: var(--accent);
+            border-color: #ffffff;
+            transform: scale3d(1.03, 1.03, 1) translateZ(0);
+        }
+
+        .cta-play-circle {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: #ffffff;
+            color: #111318;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .cta-play-circle svg {
+            width: 14px;
+            height: 14px;
+            fill: currentColor;
+            margin-left: 2px;
+        }
+
+        /* =====================================================================
+           7. UNTERE HINWEISLEISTE (FOOTER BUTTON HINTS)
+           ===================================================================== */
+        .bottom-hints {
+            position: relative;
+            z-index: 30;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-top: 12px;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.8px;
+            text-transform: uppercase;
+            color: #aeb6c2;
+        }
+
+        .hints-left, .hints-right {
+            display: flex;
+            align-items: center;
+            gap: 24px;
+        }
+
+        .hint {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .key-cap {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 24px;
+            height: 24px;
+            padding: 0 7px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.92);
+            color: #111318;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 0;
+        }
+
+        .key-cap.pill {
+            border-radius: 4px;
+        }
+
+        /* =====================================================================
+           8. START-OVERLAY, MODALS & TOAST
+           ===================================================================== */
+        #launch-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 1000;
+            background: rgba(12, 14, 18, 0.95);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 22px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s var(--ease-fast);
+        }
+
+        #launch-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .launch-halo {
+            width: 112px;
+            height: 112px;
+            border-radius: 22px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 3px solid rgba(255, 255, 255, 0.85);
+            box-shadow: 0 22px 54px rgba(0, 0, 0, 0.85);
+        }
+
+        .launch-halo svg {
+            width: 56px;
+            height: 56px;
+        }
+
+        .launch-caption {
+            font-size: 30px;
+            font-weight: 700;
+            letter-spacing: -0.3px;
+            color: #ffffff;
+        }
+
+        .spinner {
+            width: 24px;
+            height: 24px;
+            border: 3px solid rgba(255, 255, 255, 0.22);
+            border-top-color: #ffffff;
+            border-radius: 50%;
+            animation: spin 0.75s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Modals */
+        .modal-scrim {
+            position: fixed;
+            inset: 0;
+            z-index: 600;
+            background: rgba(8, 10, 14, 0.88);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease;
+        }
+
+        .modal-scrim.open {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal-card {
+            width: 740px;
+            background: #171b22;
+            border: 2px solid rgba(255, 255, 255, 0.22);
+            border-radius: 8px;
+            padding: 38px 42px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            box-shadow: 0 32px 72px rgba(0, 0, 0, 0.9);
+        }
+
+        .modal-card h3 {
+            font-size: 26px;
+            font-weight: 700;
+            color: #ffffff;
+        }
+
+        .modal-text {
+            color: #c7ceda;
+            font-size: 16px;
+            line-height: 1.55;
+        }
+
+        .modal-input {
+            width: 100%;
+            padding: 15px 18px;
+            background: rgba(255, 255, 255, 0.07);
+            border: 2px solid rgba(255, 255, 255, 0.24);
+            border-radius: 4px;
+            font-size: 18px;
+            color: #ffffff;
+        }
+
+        .modal-input:focus {
+            border-color: var(--accent);
+        }
+
+        .preset-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .preset-pill {
+            padding: 9px 16px;
+            background: rgba(255, 255, 255, 0.07);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-radius: 4px;
+            color: #e2e8f0;
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 0.4px;
+            cursor: pointer;
+        }
+
+        .preset-pill:hover {
+            border-color: #ffffff;
+            background: rgba(255, 255, 255, 0.14);
+        }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+            margin-top: 8px;
+        }
+
+        .modal-btn {
+            padding: 11px 22px;
+            border-radius: 4px;
+            border: 2px solid rgba(255, 255, 255, 0.24);
+            background: rgba(255, 255, 255, 0.07);
+            color: #ffffff;
+            font-size: 14px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            cursor: pointer;
+        }
+
+        .modal-btn.primary {
+            background: var(--accent);
+            border-color: #ffffff;
+        }
+
+        /* Toast Benachrichtigung */
+        #toast-msg {
+            position: fixed;
+            bottom: 86px;
+            left: 50%;
+            transform: translate3d(-50%, 0, 0);
+            background: rgba(21, 24, 30, 0.96);
+            border: 2px solid rgba(255, 255, 255, 0.28);
+            color: #ffffff;
+            padding: 13px 28px;
+            border-radius: 4px;
+            font-size: 16px;
+            font-weight: 600;
+            box-shadow: 0 18px 42px rgba(0, 0, 0, 0.85);
+            z-index: 2000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease;
+        }
+    </style>
+</head>
+<body>
+    <div class="tv-viewport">
+        <!-- Hintergrund-Ebenen (werden per JS befüllt) -->
+        <div class="backdrop-stage">
+            <div id="backdrop-global" class="backdrop-global-img"></div>
+            <div id="backdrop-layers"></div>
+            <div class="backdrop-vignette"></div>
+        </div>
+
+        <!-- Hauptbühne -->
+        <div class="stage">
+            <!-- OBEN: Uhr, Modus, Schnell-Buttons & Profil -->
+            <header class="top-bar">
+                <div class="top-left">
+                    <div id="clock-txt" class="clock">00:00</div>
+                    <svg class="wifi-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                        <path d="M5 12.55a11 11 0 0 1 14.08 0"/>
+                        <path d="M1.42 9a16 16 0 0 1 21.16 0"/>
+                        <path d="M8.53 16.11a6 6 0 0 1 6.95 0"/>
+                        <line x1="12" y1="20" x2="12.01" y2="20"/>
+                    </svg>
+                    <span id="date-txt" class="date-chip">--</span>
+                </div>
+
+                <div class="top-center">
+                    <div id="mode-home-ind" class="mode-indicator active-mode" title="Startbildschirm">
+                        <svg viewBox="0 0 24 24"><path d="M4 4h7v7H4V4zm9 0h7v7h-7V4zM4 13h7v7H4v-7zm9 0h7v7h-7v-7z"/></svg>
+                        <span>Apps</span>
+                    </div>
+                    <div id="mode-split-ind" class="mode-indicator" title="Details &amp; Schnellzugriffe">
+                        <svg viewBox="0 0 24 24"><path d="M3 5h18v2H3V5zm0 6h18v2H3v-2zm0 6h18v2H3v-2z"/></svg>
+                        <span>Aktionen</span>
+                    </div>
+                </div>
+
+                <div class="top-right">
+                    <div class="top-icon-btn" data-nav="top" data-index="0" data-action="url-launcher" tabindex="0">
+                        <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg>
+                        <span>URL öffnen</span>
+                    </div>
+                    <div class="top-icon-btn" data-nav="top" data-index="1" data-action="source-inputs" tabindex="0">
+                        <svg viewBox="0 0 24 24"><path d="M21 3H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h5v2h8v-2h5c1.1 0 1.99-.9 1.99-2L23 5c0-1.1-.9-2-2-2zm0 14H3V5h18v12z"/></svg>
+                        <span>HDMI</span>
+                    </div>
+                    <div class="top-icon-btn" data-nav="top" data-index="2" data-action="pin-guide" tabindex="0">
+                        <svg viewBox="0 0 24 24"><path d="M16 9V4l1 1V2H7v3l1-1v5c0 1.66-1.34 3-3 3v2h5.97v7l1 1 1-1v-7H19v-2c-1.66 0-3-1.34-3-3z"/></svg>
+                        <span>Anpinnen</span>
+                    </div>
+                    <div class="profile-badge">
+                        <div class="profile-avatar" id="brand-avatar">A</div>
+                        <div class="profile-meta">
+                            <span class="profile-name" id="brand-name">Aura TV</span>
+                            <span class="profile-status"><span class="status-dot"></span><span id="status-text">AdGuard Aktiv</span></span>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- HOME-ANSICHT (PS5-Startbildschirm) -->
+            <main class="home-view">
+                <!-- Kategorie-Pills oben links -->
+                <div class="category-bar" id="category-bar">
+                    <span class="bumper-hint">▲</span>
+                    <!-- Kategorien werden per JS eingefügt -->
+                </div>
+
+                <!-- Hero-Spotlight -->
+                <section class="hero-spotlight">
+                    <div class="hero-eyebrow">
+                        <span id="hero-cat" class="eyebrow-badge">STREAMING</span>
+                        <span id="hero-spec" class="eyebrow-spec">4K HDR • DOLBY DIGITAL</span>
+                    </div>
+                    <h1 id="hero-title" class="hero-title">Stremio</h1>
+                    <p id="hero-desc" class="hero-desc">Streame 4K-Filme, Serien, Torrents und Add-ons mit Hardware-Beschleunigung.</p>
+                </section>
+
+                <!-- Kachel-Karussell -->
+                <section class="carousel-section">
+                    <div class="carousel-viewport">
+                        <div id="carousel-track" class="carousel-track">
+                            <!-- App-Kacheln werden per JS aus TV_CONFIG erzeugt -->
+                        </div>
+                    </div>
+                    <div class="tile-footer-meta">
+                        <div class="active-app-label">
+                            <span id="footer-platform">VIDAA OS</span>
+                            <span>•</span>
+                            <span id="footer-app-name">Stremio</span>
+                            <span class="num-key" id="footer-quick-key">Taste 1</span>
+                        </div>
+                        <div id="rail-counter" class="rail-counter">1 / 7</div>
+                    </div>
+                </section>
+            </main>
+
+            <!-- UNTEN: Kompakte Fernbedienungs-Hinweise -->
+            <footer class="bottom-hints">
+                <div class="hints-left">
+                    <span id="footer-brand">Aura TV • VIDAA 60FPS</span>
+                </div>
+                <div class="hints-right" id="hints-right">
+                    <div class="hint"><span class="key-cap pill">◀ ▶</span><span>Auswählen</span></div>
+                    <div class="hint"><span class="key-cap pill">▼</span><span>Details &amp; Tools</span></div>
+                    <div class="hint"><span class="key-cap pill">1–7</span><span>Schnellstart</span></div>
+                    <div class="hint"><span class="key-cap">OK</span><span>Starten</span></div>
+                </div>
+            </footer>
+        </div>
+
+        <!-- SPLIT-PANEL ANSICHT (PS5 State 2/3: Details & Schnellzugriffe links, Artwork + STARTEN rechts) -->
+        <section class="split-view" id="split-view" aria-hidden="true">
+            <div class="split-left">
+                <div class="split-tabs">
+                    <span class="split-tab active">Übersicht</span>
+                    <span class="split-tab">Schnellzugriffe</span>
+                    <span class="split-tab">Hardware</span>
+                    <span class="split-tab">VIDAA OS</span>
+                </div>
+
+                <div class="split-kicker" id="split-kicker">STREAMING</div>
+                <h2 class="split-title" id="split-title">Stremio</h2>
+
+                <div class="split-stats">
+                    <div>
+                        <div class="stat-label">Qualität</div>
+                        <div class="stat-value" id="stat-quality">4K HDR</div>
+                    </div>
+                    <div>
+                        <div class="stat-label">Kategorie</div>
+                        <div class="stat-value" id="stat-type">Stream</div>
+                    </div>
+                    <div>
+                        <div class="stat-label">Schnellstart</div>
+                        <div class="stat-value" id="stat-key">Taste 1</div>
+                    </div>
+                    <div>
+                        <div class="stat-label">Status</div>
+                        <div class="stat-value">Bereit</div>
+                    </div>
+                </div>
+
+                <div class="drawer-heading">Hardware &amp; Schnellaktionen</div>
+                <div class="action-list" id="action-list">
+                    <!-- Schnellaktionen werden per JS aus TV_CONFIG erzeugt -->
+                </div>
+            </div>
+
+            <div class="split-right">
+                <div class="progress-block">
+                    <div class="progress-head">
+                        <span class="progress-label">Startbereitschaft</span>
+                        <span class="progress-val">100%</span>
+                    </div>
+                    <div class="progress-track">
+                        <div class="progress-fill" id="split-progress-fill"></div>
+                    </div>
+                </div>
+
+                <div class="cta-launch-btn" id="cta-launch-btn" tabindex="0">
+                    <span id="cta-launch-label">App starten</span>
+                    <span class="cta-play-circle">
+                        <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                    </span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Start-Overlay -->
+        <div id="launch-overlay">
+            <div id="launch-halo" class="launch-halo">
+                <svg id="launch-icon-inner" viewBox="0 0 24 24" fill="white"></svg>
+            </div>
+            <div id="launch-title" class="launch-caption">Startet...</div>
+            <div class="spinner"></div>
+        </div>
+
+        <!-- Modal: URL öffnen -->
+        <div id="modal-url" class="modal-scrim">
+            <div class="modal-card">
+                <h3>Web-App öffnen</h3>
+                <p class="modal-text">Gib eine beliebige URL ein oder wähle eine Schnellauswahl, um sie im Vollbild zu starten:</p>
+                <input type="text" id="url-input" class="modal-input" placeholder="https://" value="https://">
+                <div class="preset-row" id="url-presets"></div>
+                <div class="modal-actions">
+                    <button class="modal-btn" id="modal-cancel">Abbrechen [Zurück]</button>
+                    <button class="modal-btn primary" id="modal-submit">Öffnen [OK]</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal: Anpinnen-Anleitung -->
+        <div id="modal-pin" class="modal-scrim">
+            <div class="modal-card">
+                <h3>Aura TV auf dem Startbildschirm anpinnen</h3>
+                <div class="modal-text" style="display:flex; flex-direction:column; gap:10px;">
+                    <p>1. Drücke <b>Home</b> auf deiner Fernbedienung, um ins normale TV-Menü zu gehen.</p>
+                    <p>2. Scrolle zu <b>Aura TV</b> / <b>Clean Launcher</b> in deiner App-Zeile.</p>
+                    <p>3. <b>Halte OK 2 Sekunden gedrückt</b> (oder drücke <b>Optionen ☰</b>).</p>
+                    <p>4. Verschiebe die Kachel mit <b>Links ◀</b> ganz an die <b>erste Position (#1)</b>.</p>
+                    <p>5. Bestätige mit <b>OK</b>. In den TV-Einstellungen → System → Erweitert → Einschaltmodus wähle <b>„Letzte App merken“</b>, damit der Fernseher direkt hier startet!</p>
+                </div>
+                <div class="modal-actions">
+                    <button class="modal-btn primary" id="pin-ack">Verstanden [OK]</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="toast-msg"></div>
+    </div>
+
+    <script>
+        /* =====================================================================
+           KONFIGURATION (HIER KANNST DU ALLES EINFACH IM WINDOWS-EDITOR ÄNDERN!)
+           ===================================================================== */
+        const TV_CONFIG = {
+            // Allgemeine Texte & Erscheinungsbild
+            brandName: "Aura TV",
+            brandAvatar: "A",
+            platformLabel: "VIDAA OS",
+            statusText: "AdGuard Aktiv",
+            footerText: "Aura TV • 60FPS VIDAA Launcher",
+
+            // Optionales globales Hintergrundbild (leer lassen für App-eigene Farben)
+            // Beispiel: "mein-hintergrund.jpg" oder "https://beispiel.de/bild.jpg"
+            globalBackgroundImage: "",
+
+            // Tastentöne beim Navigieren (true = an, false = aus)
+            soundEnabled: true,
+
+            // Kategorien für die Filterleiste oben links
+            categories: [
+                { id: "all",       label: "Alle" },
+                { id: "streaming", label: "Streaming" },
+                { id: "media",     label: "Medien" },
+                { id: "system",    label: "System" }
+            ],
+
+            // =================================================================
+            // APP-LISTE / KACHELN
+            // Du kannst hier Titel, Beschreibung, URL, Farbe oder bgImage ändern!
+            // =================================================================
+            apps: [
+                {
+                    id: "stremio",
+                    title: "Stremio",
+                    category: "streaming",
+                    catLabel: "STREAMING & TORRENTS",
+                    spec: "4K HDR • DOLBY DIGITAL",
+                    quality: "4K HDR",
+                    type: "Stream",
+                    description: "Streame 4K-Filme, TV-Serien, Torrents und Add-ons mit Hardware-Beschleunigung und Untertitel-Sync.",
+                    url: "https://noobygains.github.io/stremio-vidaa-tv/?install_source=sidee",
+                    accent: "#7c3aed",
+                    tileBg: "linear-gradient(145deg, #4c1d95 0%, #1d1138 62%, #0e0a1a 100%)",
+                    heroBg: "radial-gradient(ellipse at 72% 38%, rgba(124, 58, 237, 0.58) 0%, rgba(76, 29, 149, 0.28) 38%, rgba(18, 21, 25, 0) 72%), linear-gradient(135deg, #1b1233 0%, #121519 65%)",
+                    bgImage: "", // Optional: URL oder Dateiname für Hintergrundbild
+                    iconSvg: '<rect width="24" height="24" rx="5" fill="#7C3AED"/><path d="M9 7L17 12L9 17V7Z" fill="white"/>'
+                },
+                {
+                    id: "lampa",
+                    title: "Lampa",
+                    category: "streaming",
+                    catLabel: "ONLINE-KINO",
+                    spec: "ONLINE SCRAPER • PLUGINS",
+                    quality: "Full HD / 4K",
+                    type: "Katalog",
+                    description: "Smart-TV-Onlinekatalog mit direkten Streaming-Quellen, verschiedenen Tonspuren und Community-Plugins.",
+                    url: "http://lampa.mx",
+                    accent: "#d97706",
+                    tileBg: "linear-gradient(145deg, #b45309 0%, #522408 62%, #190e05 100%)",
+                    heroBg: "radial-gradient(ellipse at 72% 38%, rgba(245, 158, 11, 0.52) 0%, rgba(180, 83, 9, 0.25) 38%, rgba(18, 21, 25, 0) 72%), linear-gradient(135deg, #2a1808 0%, #121519 65%)",
+                    bgImage: "",
+                    iconSvg: '<rect width="24" height="24" rx="5" fill="#D97706"/><path d="M12 4C8.686 4 6 6.686 6 10C6 12.3 7.3 14.3 9.2 15.2V17C9.2 17.6 9.6 18 10.2 18H13.8C14.4 18 14.8 17.6 14.8 17V15.2C16.7 14.3 18 12.3 18 10C18 6.686 15.314 4 12 4Z" fill="white"/><rect x="10" y="19" width="4" height="2" rx="1" fill="#FEF3C7"/>'
+                },
+                {
+                    id: "piped",
+                    title: "Piped TV",
+                    category: "media",
+                    catLabel: "WERBEFREIES YOUTUBE",
+                    spec: "SPONSORBLOCK • KEINE WERBUNG",
+                    quality: "1080p / 4K",
+                    type: "Video",
+                    description: "YouTube komplett ohne Werbung, mit automatischem Überspringen von Sponsoren-Segmenten und Datenschutz.",
+                    url: "https://piped.video",
+                    accent: "#dc2626",
+                    tileBg: "linear-gradient(145deg, #b91c1c 0%, #4d1010 62%, #190707 100%)",
+                    heroBg: "radial-gradient(ellipse at 72% 38%, rgba(239, 68, 68, 0.50) 0%, rgba(153, 27, 27, 0.24) 38%, rgba(18, 21, 25, 0) 72%), linear-gradient(135deg, #2b1012 0%, #121519 65%)",
+                    bgImage: "",
+                    iconSvg: '<rect width="24" height="24" rx="5" fill="#DC2626"/><path d="M10 8.5L16 12L10 15.5V8.5Z" fill="white"/>'
+                },
+                {
+                    id: "msx",
+                    title: "MSX / Fork",
+                    category: "media",
+                    catLabel: "IPTV & FORKPLAYER",
+                    spec: "M3U-SENDER • VOKINO",
+                    quality: "HD / Live",
+                    type: "IPTV",
+                    description: "Starte ForkPlayer, VoKino-Kataloge und tausende Live-IPTV-Sender inklusive Programmführer (EPG).",
+                    url: "https://msx.noname.su/",
+                    accent: "#0284c7",
+                    tileBg: "linear-gradient(145deg, #0369a1 0%, #0c3554 62%, #071624 100%)",
+                    heroBg: "radial-gradient(ellipse at 72% 38%, rgba(14, 165, 233, 0.50) 0%, rgba(3, 105, 161, 0.25) 38%, rgba(18, 21, 25, 0) 72%), linear-gradient(135deg, #0c2235 0%, #121519 65%)",
+                    bgImage: "",
+                    iconSvg: '<rect width="24" height="24" rx="5" fill="#0284C7"/><path d="M4 6H20V16H4V6Z" stroke="white" stroke-width="2"/><path d="M9 19H15" stroke="white" stroke-width="2" stroke-linecap="round"/>'
+                },
+                {
+                    id: "netflix",
+                    title: "Netflix",
+                    category: "streaming",
+                    catLabel: "PREMIUM-STREAMING",
+                    spec: "4K DOLBY VISION • ATMOS",
+                    quality: "4K DV",
+                    type: "Abo",
+                    description: "Netflix Originals, internationale Blockbuster und Dokumentationen in höchster Bild- und Tonqualität.",
+                    url: "https://www.netflix.com",
+                    accent: "#e50914",
+                    tileBg: "linear-gradient(145deg, #2b1315 0%, #151518 60%, #09090b 100%)",
+                    heroBg: "radial-gradient(ellipse at 72% 38%, rgba(229, 9, 20, 0.48) 0%, rgba(120, 10, 14, 0.24) 38%, rgba(18, 21, 25, 0) 72%), linear-gradient(135deg, #250b0d 0%, #121519 65%)",
+                    bgImage: "",
+                    iconSvg: '<rect width="24" height="24" rx="5" fill="#18181B"/><path d="M6 4H8.8L15.2 20H12.4L6 4Z" fill="#E50914"/><path d="M15.2 4H18V20H15.2V4Z" fill="#E50914"/><path d="M6 4H8.8V20H6V4Z" fill="#B81D24"/>'
+                },
+                {
+                    id: "plex",
+                    title: "Plex",
+                    category: "media",
+                    catLabel: "EIGENE MEDIATHEK",
+                    spec: "DIRECT PLAY • LOSSLESS",
+                    quality: "Original",
+                    type: "Lokal",
+                    description: "Verbinde dich direkt mit deiner Heim-Mediathek auf PC oder NAS inklusive Covern und Audio-Passthrough.",
+                    url: "https://app.plex.tv/tv-vidaa",
+                    accent: "#ea580c",
+                    tileBg: "linear-gradient(145deg, #9a3412 0%, #441808 62%, #170904 100%)",
+                    heroBg: "radial-gradient(ellipse at 72% 38%, rgba(234, 88, 12, 0.50) 0%, rgba(154, 52, 18, 0.24) 38%, rgba(18, 21, 25, 0) 72%), linear-gradient(135deg, #291309 0%, #121519 65%)",
+                    bgImage: "",
+                    iconSvg: '<rect width="24" height="24" rx="5" fill="#CC7B19"/><path d="M12 5L18 12L12 19L6 12L12 5Z" fill="white"/>'
+                },
+                {
+                    id: "browser",
+                    title: "Browser",
+                    category: "system",
+                    catLabel: "SYSTEM & WEB",
+                    spec: "HTML5 • WEBKIT ENGINE",
+                    quality: "Vollbild",
+                    type: "Web",
+                    description: "Öffne Webportale, Foren und eigene Stream-Links direkt im Vollbild-Browser deines Fernsehers.",
+                    url: "https://google.com",
+                    accent: "#10b981",
+                    tileBg: "linear-gradient(145deg, #047857 0%, #053528 62%, #041712 100%)",
+                    heroBg: "radial-gradient(ellipse at 72% 38%, rgba(16, 185, 129, 0.45) 0%, rgba(4, 120, 87, 0.24) 38%, rgba(18, 21, 25, 0) 72%), linear-gradient(135deg, #08271f 0%, #121519 65%)",
+                    bgImage: "",
+                    iconSvg: '<rect width="24" height="24" rx="5" fill="#059669"/><circle cx="12" cy="12" r="8" stroke="white" stroke-width="2"/><ellipse cx="12" cy="12" rx="4" ry="8" stroke="white" stroke-width="2"/><line x1="4" y1="12" x2="20" y2="12" stroke="white" stroke-width="2"/>'
+                }
+            ],
+
+            // Schnellaktionen im Split-Panel (erscheint mit Pfeil ▼)
+            quickActions: [
+                {
+                    cat: "EINGANG",
+                    title: "HDMI 1",
+                    sub: "Konsole / PC",
+                    right: "INPUT",
+                    action: "hdmi-prompt",
+                    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="10" rx="2"/><path d="M6 17v2m4-2v2m4-2v2m4-2v2M6 7V5m4 2V5m4 2V5m4 2V5"/></svg>'
+                },
+                {
+                    cat: "EINGANG",
+                    title: "HDMI 2",
+                    sub: "Soundbar (eARC)",
+                    right: "INPUT",
+                    action: "hdmi-prompt",
+                    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="10" rx="2"/><path d="M6 17v2m4-2v2m4-2v2m4-2v2M6 7V5m4 2V5m4 2V5m4 2V5"/></svg>'
+                },
+                {
+                    cat: "NETZWERK",
+                    title: "Speed Test",
+                    sub: "Fast.com 4K-Geschwindigkeitstest",
+                    right: "ÖFFNEN",
+                    url: "https://fast.com",
+                    color: "#0ea5e9",
+                    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4m0 12v4M4.93 4.93l2.83 2.83m8.48 8.48l2.83 2.83M2 12h4m12 0h4M4.93 19.07l2.83-2.83m8.48-8.48l2.83-2.83"/></svg>'
+                },
+                {
+                    cat: "SCHUTZ",
+                    title: "AdGuard DNS",
+                    sub: "Aktiv & Werbeblocker eingeschaltet",
+                    right: "STATUS",
+                    action: "adguard-status",
+                    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>'
+                },
+                {
+                    cat: "LAUNCHER",
+                    title: "Eigene URL öffnen",
+                    sub: "Beliebige Webseite im Vollbild starten",
+                    right: "DIALOG",
+                    action: "url-launcher",
+                    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>'
+                }
+            ],
+
+            // Schnellauswahl im „URL öffnen“-Dialog
+            urlPresets: [
+                { label: "Twitch",     url: "https://www.twitch.tv" },
+                { label: "SoundCloud", url: "https://soundcloud.com" },
+                { label: "Kick",       url: "https://kick.com" },
+                { label: "Plex",       url: "https://app.plex.tv/tv-vidaa" }
+            ]
+        };
+
+        /* =====================================================================
+           2. AUDIO-FEEDBACK (leichte Web Audio API, kein Laden nötig)
+           ===================================================================== */
+        class SnappyTVAudio {
+            constructor() { this.ctx = null; }
+            init() {
+                if (!TV_CONFIG.soundEnabled) return;
+                if (!this.ctx) {
+                    const AC = window.AudioContext || window.webkitAudioContext;
+                    if (AC) this.ctx = new AC();
+                }
+                if (this.ctx && this.ctx.state === "suspended") this.ctx.resume();
+            }
+            tick() {
+                if (!TV_CONFIG.soundEnabled) return;
+                this.init();
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = "sine";
+                osc.frequency.setValueAtTime(680, now);
+                osc.frequency.exponentialRampToValueAtTime(280, now + 0.018);
+                gain.gain.setValueAtTime(0.045, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.018);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.018);
+            }
+            chime() {
+                if (!TV_CONFIG.soundEnabled) return;
+                this.init();
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = "triangle";
+                osc.frequency.setValueAtTime(520, now);
+                osc.frequency.exponentialRampToValueAtTime(1040, now + 0.12);
+                gain.gain.setValueAtTime(0.11, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.13);
+            }
+        }
+        const sfx = new SnappyTVAudio();
+
+        /* =====================================================================
+           3. STATE & NAVIGATION
+           Zonen: "top" | "cat" | "apps" | "split-list" | "split-cta"
+           ===================================================================== */
+        const state = {
+            zone: "apps",
+            categoryId: "all",
+            catIndex: 0,
+            topIndex: 0,
+            appIndex: 0,
+            actionIndex: 0,
+            filteredApps: []
+        };
+
+        // Branding & globale Einstellungen anwenden
+        document.getElementById("brand-name").textContent = TV_CONFIG.brandName;
+        document.getElementById("brand-avatar").textContent = TV_CONFIG.brandAvatar;
+        document.getElementById("status-text").textContent = TV_CONFIG.statusText;
+        document.getElementById("footer-platform").textContent = TV_CONFIG.platformLabel;
+        document.getElementById("footer-brand").textContent = TV_CONFIG.footerText;
+
+        if (TV_CONFIG.globalBackgroundImage) {
+            const gbg = document.getElementById("backdrop-global");
+            gbg.style.backgroundImage = `url("${TV_CONFIG.globalBackgroundImage}")`;
+            gbg.classList.add("has-image");
+        }
+
+        // Uhrzeit (deutsches 24h-Format)
+        function updateClock() {
+            const now = new Date();
+            const h = String(now.getHours()).padStart(2, "0");
+            const m = String(now.getMinutes()).padStart(2, "0");
+            document.getElementById("clock-txt").textContent = `${h}:${m}`;
+            document.getElementById("date-txt").textContent = now.toLocaleDateString("de-DE", {
+                weekday: "short", day: "numeric", month: "short"
+            });
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        /* =====================================================================
+           4. RENDERING VON HINTERGRÜNDEN, KATEGORIEN, KACHELN & AKTIONEN
+           ===================================================================== */
+        function renderBackdrops() {
+            const container = document.getElementById("backdrop-layers");
+            container.innerHTML = "";
+            TV_CONFIG.apps.forEach((app) => {
+                const layer = document.createElement("div");
+                layer.className = "backdrop-layer";
+                layer.id = `bg-${app.id}`;
+                if (app.bgImage) {
+                    layer.style.backgroundImage = `url("${app.bgImage}")`;
+                } else {
+                    layer.style.background = app.heroBg;
+                    // Dezentes geometrisches Accent-Shape für Konsolen-Ästhetik
+                    layer.innerHTML = `
+                        <svg class="backdrop-art-shape" viewBox="0 0 800 600" fill="none">
+                            <circle cx="520" cy="280" r="240" stroke="${app.accent}" stroke-width="1.5" opacity="0.5"/>
+                            <circle cx="520" cy="280" r="165" stroke="#ffffff" stroke-width="1" opacity="0.25"/>
+                            <path d="M220 560L620 40" stroke="${app.accent}" stroke-width="1.5" opacity="0.35"/>
+                        </svg>`;
+                }
+                container.appendChild(layer);
+            });
+        }
+
+        function renderCategories() {
+            const bar = document.getElementById("category-bar");
+            bar.innerHTML = '<span class="bumper-hint">▲</span>';
+            TV_CONFIG.categories.forEach((cat, idx) => {
+                const pill = document.createElement("div");
+                pill.className = "cat-pill" + (cat.id === state.categoryId ? " active" : "");
+                pill.textContent = cat.label;
+                pill.dataset.index = idx;
+                pill.addEventListener("mouseenter", () => {
+                    state.zone = "cat";
+                    state.catIndex = idx;
+                    updateFocus();
+                });
+                pill.addEventListener("click", () => {
+                    selectCategory(idx);
+                    state.zone = "apps";
+                    updateFocus();
+                });
+                bar.appendChild(pill);
+            });
+        }
+
+        function selectCategory(idx) {
+            const cat = TV_CONFIG.categories[idx];
+            if (!cat) return;
+            state.catIndex = idx;
+            state.categoryId = cat.id;
+            state.filteredApps = cat.id === "all"
+                ? [...TV_CONFIG.apps]
+                : TV_CONFIG.apps.filter(a => a.category === cat.id);
+            state.appIndex = 0;
+            renderCategories();
+            renderApps();
+            updateSpotlight();
+        }
+
+        function renderApps() {
+            const track = document.getElementById("carousel-track");
+            track.innerHTML = "";
+            state.filteredApps.forEach((app, idx) => {
+                const originalNum = TV_CONFIG.apps.findIndex(a => a.id === app.id) + 1;
+                const tile = document.createElement("div");
+                tile.className = "app-tile";
+                tile.dataset.index = idx;
+                tile.tabIndex = 0;
+                tile.innerHTML = `
+                    <div class="tile-bg" style="background: ${app.bgImage ? `url('${app.bgImage}') center/cover` : app.tileBg};"></div>
+                    <div class="tile-shade"></div>
+                    <div class="tile-icon"><svg viewBox="0 0 24 24" fill="none">${app.iconSvg}</svg></div>
+                    <div class="tile-content">
+                        <div class="tile-text">
+                            <span class="tile-kicker">${app.catLabel}</span>
+                            <span class="tile-title">${app.title}</span>
+                        </div>
+                        <span class="tile-badge">${originalNum}</span>
+                    </div>
+                `;
+                tile.addEventListener("mouseenter", () => {
+                    if (document.body.classList.contains("mode-split")) return;
+                    state.zone = "apps";
+                    state.appIndex = idx;
+                    updateFocus();
+                });
+                tile.addEventListener("click", () => {
+                    state.appIndex = idx;
+                    launchApp(app);
+                });
+                track.appendChild(tile);
+            });
+        }
+
+        function renderQuickActions() {
+            const list = document.getElementById("action-list");
+            list.innerHTML = "";
+            TV_CONFIG.quickActions.forEach((item, idx) => {
+                const row = document.createElement("div");
+                row.className = "action-row";
+                row.dataset.index = idx;
+                row.tabIndex = 0;
+                row.innerHTML = `
+                    <div class="action-thumb">${item.icon}</div>
+                    <div class="action-info">
+                        <span class="action-cat">${item.cat}</span>
+                        <span class="action-name">${item.title}</span>
+                        <span class="action-sub">${item.sub}</span>
+                    </div>
+                    <div class="action-meta-right">${item.right}</div>
+                `;
+                row.addEventListener("mouseenter", () => {
+                    if (!document.body.classList.contains("mode-split")) return;
+                    state.zone = "split-list";
+                    state.actionIndex = idx;
+                    updateFocus();
+                });
+                row.addEventListener("click", () => executeAction(item));
+                list.appendChild(row);
+            });
+        }
+
+        function renderUrlPresets() {
+            const row = document.getElementById("url-presets");
+            row.innerHTML = "";
+            TV_CONFIG.urlPresets.forEach((p) => {
+                const pill = document.createElement("div");
+                pill.className = "preset-pill";
+                pill.textContent = p.label;
+                pill.addEventListener("click", () => {
+                    closeModal("modal-url");
+                    openUrl(p.label, p.url, "#1d6ff2", null);
+                });
+                row.appendChild(pill);
+            });
+        }
+
+        /* =====================================================================
+           5. FOKUS, SPOTLIGHT & SPLIT-MODUS
+           ===================================================================== */
+        function getActiveApp() {
+            return state.filteredApps[state.appIndex] || state.filteredApps[0] || TV_CONFIG.apps[0];
+        }
+
+        function updateSpotlight() {
+            const app = getActiveApp();
+            if (!app) return;
+
+            const originalNum = TV_CONFIG.apps.findIndex(a => a.id === app.id) + 1;
+
+            // Home-Spotlight
+            document.getElementById("hero-cat").textContent = app.catLabel;
+            document.getElementById("hero-spec").textContent = app.spec;
+            document.getElementById("hero-title").textContent = app.title;
+            document.getElementById("hero-desc").textContent = app.description;
+            document.getElementById("footer-app-name").textContent = app.title;
+            document.getElementById("footer-quick-key").textContent = `Taste ${originalNum}`;
+            document.getElementById("rail-counter").textContent = `${state.appIndex + 1} / ${state.filteredApps.length}`;
+
+            // Split-Detail-View
+            document.getElementById("split-kicker").textContent = app.catLabel;
+            document.getElementById("split-title").textContent = app.title;
+            document.getElementById("stat-quality").textContent = app.quality;
+            document.getElementById("stat-type").textContent = app.type;
+            document.getElementById("stat-key").textContent = `Taste ${originalNum}`;
+            document.getElementById("cta-launch-label").textContent = `${app.title} starten`;
+            document.getElementById("split-progress-fill").style.background = app.accent;
+
+            // Hintergrund Crossfade
+            document.querySelectorAll(".backdrop-layer").forEach(layer => {
+                layer.classList.toggle("active", layer.id === `bg-${app.id}`);
+            });
+
+            // Horizontales Karussell flüssig nachführen
+            const track = document.getElementById("carousel-track");
+            const step = 168 + 18; // Kachelbreite + Abstand
+            const offset = Math.max(0, state.appIndex - 2) * step;
+            track.style.transform = `translate3d(-${offset}px, 0, 0)`;
+        }
+
+        function setSplitMode(open) {
+            document.body.classList.toggle("mode-split", open);
+            document.getElementById("split-view").setAttribute("aria-hidden", String(!open));
+            document.getElementById("mode-home-ind").classList.toggle("active-mode", !open);
+            document.getElementById("mode-split-ind").classList.toggle("active-mode", open);
+
+            const hints = document.getElementById("hints-right");
+            if (open) {
+                hints.innerHTML = `
+                    <div class="hint"><span class="key-cap pill">▲ ▼</span><span>Aktionen</span></div>
+                    <div class="hint"><span class="key-cap pill">▶</span><span>Starten-Button</span></div>
+                    <div class="hint"><span class="key-cap pill">Zurück</span><span>Schließen</span></div>
+                    <div class="hint"><span class="key-cap">OK</span><span>Ausführen</span></div>`;
+            } else {
+                hints.innerHTML = `
+                    <div class="hint"><span class="key-cap pill">◀ ▶</span><span>Auswählen</span></div>
+                    <div class="hint"><span class="key-cap pill">▼</span><span>Details &amp; Tools</span></div>
+                    <div class="hint"><span class="key-cap pill">1–7</span><span>Schnellstart</span></div>
+                    <div class="hint"><span class="key-cap">OK</span><span>Starten</span></div>`;
+            }
+        }
+
+        function updateFocus(playTick = false) {
+            if (playTick) sfx.tick();
+
+            document.querySelectorAll(".focused").forEach(el => el.classList.remove("focused"));
+
+            if (state.zone === "top") {
+                const els = document.querySelectorAll('[data-nav="top"]');
+                if (els[state.topIndex]) els[state.topIndex].classList.add("focused");
+                setSplitMode(false);
+            } else if (state.zone === "cat") {
+                const els = document.querySelectorAll(".cat-pill");
+                if (els[state.catIndex]) els[state.catIndex].classList.add("focused");
+                setSplitMode(false);
+            } else if (state.zone === "apps") {
+                setSplitMode(false);
+                const tiles = document.querySelectorAll(".app-tile");
+                if (tiles[state.appIndex]) {
+                    tiles[state.appIndex].classList.add("focused");
+                }
+                updateSpotlight();
+            } else if (state.zone === "split-list") {
+                setSplitMode(true);
+                const rows = document.querySelectorAll(".action-row");
+                if (rows[state.actionIndex]) rows[state.actionIndex].classList.add("focused");
+            } else if (state.zone === "split-cta") {
+                setSplitMode(true);
+                document.getElementById("cta-launch-btn").classList.add("focused");
+            }
+        }
+
+        /* =====================================================================
+           6. APPS & AKTIONEN STARTEN (100% kompatibel mit originalem Aura TV)
+           ===================================================================== */
+        function openUrl(title, url, color, iconSvg) {
+            const overlay = document.getElementById("launch-overlay");
+            document.getElementById("launch-title").textContent = `${title} wird geöffnet...`;
+            document.getElementById("launch-halo").style.background = color || "#1d6ff2";
+            document.getElementById("launch-icon-inner").innerHTML = iconSvg || '<path d="M8 5v14l11-7z"/>';
+            overlay.classList.add("active");
+            setTimeout(() => { window.location.href = url; }, 520);
+        }
+
+        function launchApp(app) {
+            if (!app || !app.url) return;
+            sfx.chime();
+            openUrl(app.title, app.url, app.accent, app.iconSvg);
+        }
+
+        function executeAction(item) {
+            sfx.chime();
+            if (item.action === "url-launcher") {
+                openModal("modal-url");
+                return;
+            }
+            if (item.action === "pin-guide") {
+                openModal("modal-pin");
+                return;
+            }
+            if (item.action === "source-inputs" || item.action === "hdmi-prompt") {
+                toast("Drücke die INPUT-Taste auf deiner TV-Fernbedienung, um HDMI umzuschalten.");
+                return;
+            }
+            if (item.action === "adguard-status") {
+                toast("AdGuard DNS ist aktiv (94.140.14.14) • Werbeblocker aktiv");
+                return;
+            }
+            if (item.url) {
+                openUrl(item.title, item.url, item.color || "#1d6ff2", null);
+            }
+        }
+
+        /* =====================================================================
+           7. MODALS & TOAST
+           ===================================================================== */
+        function openModal(id) {
+            const m = document.getElementById(id);
+            if (!m) return;
+            m.classList.add("open");
+            const inp = m.querySelector("input");
+            if (inp) setTimeout(() => inp.focus(), 50);
+        }
+
+        function closeModal(id) {
+            const m = document.getElementById(id);
+            if (!m) return;
+            m.classList.remove("open");
+            updateFocus(false);
+        }
+
+        let toastTimer;
+        function toast(msg) {
+            const t = document.getElementById("toast-msg");
+            t.textContent = msg;
+            t.style.opacity = "1";
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => { t.style.opacity = "0"; }, 3400);
+        }
+
+        // Maus-/Klick-Listener für Top-Buttons, Modus-Anzeige, CTA & Modals
+        document.querySelectorAll('[data-nav="top"]').forEach((btn, idx) => {
+            btn.addEventListener("mouseenter", () => {
+                state.zone = "top";
+                state.topIndex = idx;
+                updateFocus();
+            });
+            btn.addEventListener("click", () => {
+                executeAction({ action: btn.dataset.action });
+            });
+        });
+
+        document.getElementById("mode-home-ind").addEventListener("click", () => {
+            state.zone = "apps";
+            updateFocus(true);
+        });
+        document.getElementById("mode-split-ind").addEventListener("click", () => {
+            state.zone = "split-list";
+            updateFocus(true);
+        });
+        document.getElementById("cta-launch-btn").addEventListener("mouseenter", () => {
+            if (!document.body.classList.contains("mode-split")) return;
+            state.zone = "split-cta";
+            updateFocus();
+        });
+        document.getElementById("cta-launch-btn").addEventListener("click", () => launchApp(getActiveApp()));
+
+        document.getElementById("modal-cancel").addEventListener("click", () => closeModal("modal-url"));
+        document.getElementById("pin-ack").addEventListener("click", () => closeModal("modal-pin"));
+        document.getElementById("modal-submit").addEventListener("click", () => {
+            const url = document.getElementById("url-input").value.trim();
+            if (url && url.startsWith("http")) {
+                closeModal("modal-url");
+                openUrl("Web-App", url, "#1d6ff2", null);
+            } else {
+                toast("Bitte eine gültige URL mit https:// eingeben.");
+            }
+        });
+
+        /* =====================================================================
+           8. FERNBEDIENUNGS- & TASTATURSTEUERUNG (VIDAA / LG / Tizen kompatibel)
+           ===================================================================== */
+        document.addEventListener("keydown", (e) => {
+            sfx.init();
+            const key = e.key;
+            const code = e.keyCode || e.which;
+
+            const isLeft  = key === "ArrowLeft"  || key === "Left"  || code === 37;
+            const isRight = key === "ArrowRight" || key === "Right" || code === 39;
+            const isUp    = key === "ArrowUp"    || key === "Up"    || code === 38;
+            const isDown  = key === "ArrowDown"  || key === "Down"  || code === 40;
+            const isOk    = key === "Enter"      || key === "Select"|| code === 13;
+            const isBack  = key === "Escape"     || key === "Backspace" || key === "GoBack"
+                         || code === 27 || code === 8 || code === 461 || code === 10009;
+
+            // Offenes Modal hat Vorrang
+            const modal = document.querySelector(".modal-scrim.open");
+            if (modal) {
+                if (isBack) {
+                    e.preventDefault();
+                    closeModal(modal.id);
+                } else if (isOk) {
+                    e.preventDefault();
+                    if (modal.id === "modal-pin") closeModal("modal-pin");
+                    else document.getElementById("modal-submit").click();
+                }
+                return;
+            }
+
+            // Zifferntasten 1–7: App direkt starten
+            if (key >= "1" && key <= "7") {
+                const idx = parseInt(key, 10) - 1;
+                if (TV_CONFIG.apps[idx]) {
+                    e.preventDefault();
+                    selectCategory(0);
+                    state.zone = "apps";
+                    state.appIndex = idx;
+                    updateFocus(false);
+                    launchApp(TV_CONFIG.apps[idx]);
+                }
+                return;
+            }
+
+            if (isBack) {
+                e.preventDefault();
+                if (state.zone === "split-list" || state.zone === "split-cta") {
+                    state.zone = "apps";
+                    updateFocus(true);
+                } else {
+                    selectCategory(0);
+                    state.zone = "apps";
+                    state.appIndex = 0;
+                    updateFocus(true);
+                }
+                return;
+            }
+
+            // Steuerung je nach aktiver Zone
+            if (state.zone === "apps") {
+                if (isRight) {
+                    e.preventDefault();
+                    if (state.appIndex < state.filteredApps.length - 1) {
+                        state.appIndex++;
+                        updateFocus(true);
+                    }
+                } else if (isLeft) {
+                    e.preventDefault();
+                    if (state.appIndex > 0) {
+                        state.appIndex--;
+                        updateFocus(true);
+                    }
+                } else if (isUp) {
+                    e.preventDefault();
+                    state.zone = "cat";
+                    updateFocus(true);
+                } else if (isDown) {
+                    e.preventDefault();
+                    state.zone = "split-list";
+                    state.actionIndex = 0;
+                    updateFocus(true);
+                } else if (isOk) {
+                    e.preventDefault();
+                    launchApp(getActiveApp());
+                }
+            } else if (state.zone === "cat") {
+                if (isRight) {
+                    e.preventDefault();
+                    if (state.catIndex < TV_CONFIG.categories.length - 1) {
+                        selectCategory(state.catIndex + 1);
+                        updateFocus(true);
+                    }
+                } else if (isLeft) {
+                    e.preventDefault();
+                    if (state.catIndex > 0) {
+                        selectCategory(state.catIndex - 1);
+                        updateFocus(true);
+                    }
+                } else if (isDown) {
+                    e.preventDefault();
+                    state.zone = "apps";
+                    updateFocus(true);
+                } else if (isUp) {
+                    e.preventDefault();
+                    state.zone = "top";
+                    updateFocus(true);
+                } else if (isOk) {
+                    e.preventDefault();
+                    selectCategory(state.catIndex);
+                    state.zone = "apps";
+                    updateFocus(true);
+                }
+            } else if (state.zone === "top") {
+                const topBtns = document.querySelectorAll('[data-nav="top"]');
+                if (isRight) {
+                    e.preventDefault();
+                    if (state.topIndex < topBtns.length - 1) {
+                        state.topIndex++;
+                        updateFocus(true);
+                    }
+                } else if (isLeft) {
+                    e.preventDefault();
+                    if (state.topIndex > 0) {
+                        state.topIndex--;
+                        updateFocus(true);
+                    }
+                } else if (isDown) {
+                    e.preventDefault();
+                    state.zone = "cat";
+                    updateFocus(true);
+                } else if (isOk) {
+                    e.preventDefault();
+                    const btn = topBtns[state.topIndex];
+                    if (btn) executeAction({ action: btn.dataset.action });
+                }
+            } else if (state.zone === "split-list") {
+                if (isDown) {
+                    e.preventDefault();
+                    if (state.actionIndex < TV_CONFIG.quickActions.length - 1) {
+                        state.actionIndex++;
+                        updateFocus(true);
+                    }
+                } else if (isUp) {
+                    e.preventDefault();
+                    if (state.actionIndex > 0) {
+                        state.actionIndex--;
+                        updateFocus(true);
+                    } else {
+                        state.zone = "apps";
+                        updateFocus(true);
+                    }
+                } else if (isRight) {
+                    e.preventDefault();
+                    state.zone = "split-cta";
+                    updateFocus(true);
+                } else if (isOk) {
+                    e.preventDefault();
+                    executeAction(TV_CONFIG.quickActions[state.actionIndex]);
+                }
+            } else if (state.zone === "split-cta") {
+                if (isLeft) {
+                    e.preventDefault();
+                    state.zone = "split-list";
+                    updateFocus(true);
+                } else if (isUp) {
+                    e.preventDefault();
+                    state.zone = "apps";
+                    updateFocus(true);
+                } else if (isOk) {
+                    e.preventDefault();
+                    launchApp(getActiveApp());
+                }
+            }
+        });
+
+        /* =====================================================================
+           9. INITIALISIERUNG
+           ===================================================================== */
+        renderBackdrops();
+        renderQuickActions();
+        renderUrlPresets();
+        selectCategory(0);
+        window.addEventListener("load", () => updateFocus(false));
+    </script>
+</body>
+</html>
